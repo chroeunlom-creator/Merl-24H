@@ -1,0 +1,2733 @@
+<!DOCTYPE html>
+<html lang="km"><head><script>(function(){
+function slug(s){
+  try{return s.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu,'').replace(/\s+/g,'-');}
+  catch(e){return s.trim().toLowerCase().replace(/[^a-z0-9\s_-]/g,'').replace(/\s+/g,'-');}
+}
+function findHashTarget(hash){
+  if(!hash||hash==='#')return null;
+  var raw=hash.charAt(0)==='#'?hash.slice(1):hash;
+  var dec=raw;
+  try{dec=decodeURIComponent(raw);}catch(e){}
+  var el=document.getElementById(raw)||document.getElementById(dec);
+  if(el)return el;
+  try{
+    if(typeof CSS!=='undefined'&&CSS.escape){
+      el=document.querySelector('[name="'+CSS.escape(raw)+'"]')||
+         document.querySelector('[name="'+CSS.escape(dec)+'"]');
+    }else{
+      var named=document.getElementsByName(raw);
+      if(named&&named.length>0)return named[0];
+    }
+  }catch(e){}
+  if(el)return el;
+  var targetSlug=slug(dec);
+  if(targetSlug){
+    var headings=document.querySelectorAll('h1,h2,h3,h4,h5,h6');
+    for(var i=0;i<headings.length;i++){
+      if(slug(headings[i].textContent||'')===targetSlug)return headings[i];
+    }
+  }
+  return null;
+}
+function getInPageHash(a,href){
+  if(href.charAt(0)==='#')return href;
+  try{
+    var u=new URL(href,window.location.href);
+    if(u.hash&&u.origin===window.location.origin&&u.pathname===window.location.pathname){
+      return u.hash;
+    }
+  }catch(e){}
+  return null;
+}
+function findAnchor(target){
+  var el=target instanceof Element?target:(target&&target.parentElement?target.parentElement:null);
+  return el&&typeof el.closest==='function'?el.closest('a'):null;
+}
+function configureAnchor(a){
+  var href=a.getAttribute('href');
+  if(!href||href.trim().toLowerCase().indexOf('javascript:')===0||a.hasAttribute('download'))return;
+  if(getInPageHash(a,href)!==null)return;
+  var t=a.getAttribute('target');
+  if(!t||t.toLowerCase()!=='_blank'){a.setAttribute('target','_blank');}
+  if(!a.getAttribute('rel')){a.setAttribute('rel','noopener noreferrer');}
+}
+function configureAllAnchors(){
+  var anchors=document.querySelectorAll('a[href]');
+  for(var i=0;i<anchors.length;i++){configureAnchor(anchors[i]);}
+}
+if(document.readyState==='loading'){
+  document.addEventListener('DOMContentLoaded',configureAllAnchors,{once:true});
+}else{
+  configureAllAnchors();
+}
+document.addEventListener('click',function(event){
+  var a=findAnchor(event.target);
+  if(a)configureAnchor(a);
+},{capture:true});
+document.addEventListener('click',function(event){
+  if(event.defaultPrevented)return;
+  var a=findAnchor(event.target);
+  if(!a)return;
+  var href=a.getAttribute('href');
+  if(!href||href.trim().toLowerCase().indexOf('javascript:')===0||a.hasAttribute('download'))return;
+  var hash=getInPageHash(a,href);
+  if(hash===null)return;
+  event.preventDefault();
+  if(hash==='#'){window.scrollTo({top:0,behavior:'smooth'});return;}
+  var targetEl=findHashTarget(hash);
+  if(targetEl){targetEl.scrollIntoView({behavior:'smooth',block:'start'});}
+});
+})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MOVIE DESIGN — វេបសាយទស្សនារឿង HD</title>
+  <style>
+    /* ================= DESIGN TOKENS & CINEMA THEME ================= */
+    :root {
+      --bg-dark: #121212;
+      --bg-sidebar: #090909;
+      --bg-card: #1c1c1c;
+      --bg-elevated: #262626;
+      --accent-green: #4dbf00;
+      --accent-green-hover: #3fa000;
+      --accent-red: #b91c1c;
+      --text-primary: #ffffff;
+      --text-secondary: #cccccc;
+      --text-muted: #8a8a8a;
+      --border-subtle: rgba(255, 255, 255, 0.1);
+      --sidebar-width: 60px;
+      --navbar-height: 58px;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-card: 0 12px 28px rgba(0, 0, 0, 0.55);
+      --shadow-modal: 0 28px 70px rgba(0, 0, 0, 0.88);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Kantumruy Pro", "Khmer OS Battambang", sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-primary);
+      line-height: 1.5;
+      overflow-x: hidden;
+      width: 100%;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font-family: inherit;
+    }
+
+    /* ================= LEFT VERTICAL ICON SIDEBAR (DESKTOP) / BOTTOM BAR (MOBILE) ================= */
+    .left-sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-width);
+      background-color: var(--bg-sidebar);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 74px;
+      gap: 20px;
+      z-index: 150;
+    }
+
+    .sidebar-icon-btn {
+      position: relative;
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      border: none;
+      background: transparent;
+      color: #e5e5e5;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.18s ease, color 0.18s ease, transform 0.14s ease;
+    }
+
+    .sidebar-icon-btn:hover,
+    .sidebar-icon-btn.active {
+      background: rgba(77, 191, 0, 0.18);
+      color: var(--accent-green);
+      transform: scale(1.06);
+    }
+
+    .sidebar-icon-btn svg {
+      width: 21px;
+      height: 21px;
+      fill: currentColor;
+    }
+
+    .sidebar-badge {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      background: var(--accent-green);
+      color: #000000;
+      font-size: 10px;
+      font-weight: 900;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ================= TOP NAVBAR (RESPONSIVE NO-CLIPPING) ================= */
+    .top-navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      min-height: var(--navbar-height);
+      background: rgba(9, 9, 9, 0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 18px 8px calc(var(--sidebar-width) + 16px);
+      gap: 12px;
+      z-index: 160;
+    }
+
+    .brand-logo {
+      font-size: 21px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      color: var(--accent-green);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+
+    .brand-logo span {
+      color: #ffffff;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .nav-links::-webkit-scrollbar {
+      display: none;
+    }
+
+    .nav-tab {
+      background: transparent;
+      border: none;
+      color: #d4d4d4;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 7px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+
+    .nav-tab:hover,
+    .nav-tab.active {
+      background: rgba(77, 191, 0, 0.18);
+      color: var(--accent-green);
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .search-wrapper {
+      position: relative;
+      width: 200px;
+    }
+
+    .search-wrapper input {
+      width: 100%;
+      background: #1f1f1f;
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 7px 12px 7px 32px;
+      color: #ffffff;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.18s ease;
+    }
+
+    .search-wrapper input:focus {
+      border-color: var(--accent-green);
+    }
+
+    .search-wrapper svg {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 15px;
+      height: 15px;
+      fill: #888888;
+      pointer-events: none;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.16s ease, transform 0.12s ease, opacity 0.16s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-watch {
+      background-color: var(--accent-green);
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(77, 191, 0, 0.32);
+    }
+
+    .btn-watch:hover {
+      background-color: var(--accent-green-hover);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .btn-danger {
+      background: #dc2626;
+      color: #ffffff;
+    }
+
+    .btn-danger:hover {
+      background: #b91c1c;
+    }
+
+    /* ================= MAIN CONTENT CONTAINER ================= */
+    .main-content {
+      margin-left: var(--sidebar-width);
+      padding-top: var(--navbar-height);
+      min-height: 100vh;
+      width: calc(100% - var(--sidebar-width));
+    }
+
+    /* ================= TOP 4-SLIDE HERO CAROUSEL ================= */
+    .hero-carousel {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      background: #101010;
+      touch-action: pan-y;
+    }
+
+    .hero-slides-track {
+      display: flex;
+      width: 100%;
+      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .hero-slide-item {
+      position: relative;
+      flex: 0 0 100%;
+      width: 100%;
+      min-height: 410px;
+      display: flex;
+      align-items: flex-end;
+      padding: 40px 56px 50px;
+      overflow: hidden;
+    }
+
+    .hero-backdrop-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 25%;
+      opacity: 0.52;
+      z-index: 0;
+      transition: transform 0.8s ease;
+    }
+
+    .hero-slide-item:hover .hero-backdrop-img {
+      transform: scale(1.03);
+    }
+
+    .hero-red-gradient {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 78% 22%, rgba(185, 28, 28, 0.42), transparent 55%),
+        linear-gradient(90deg, rgba(12, 12, 12, 0.94) 0%, rgba(75, 12, 12, 0.54) 55%, rgba(18, 18, 18, 0.72) 100%),
+        linear-gradient(180deg, rgba(100, 14, 14, 0.25) 0%, rgba(18, 18, 18, 0.84) 76%, #121212 100%);
+      z-index: 1;
+    }
+
+    .hero-details {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 640px;
+      overflow-wrap: break-word;
+      word-wrap: break-word;
+    }
+
+    .hero-meta-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+
+    .badge-hd {
+      background: var(--accent-green);
+      color: #000000;
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-weight: 900;
+    }
+
+    .badge-pill {
+      background: rgba(255, 255, 255, 0.15);
+      color: #f5f5f5;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .hero-title {
+      font-size: clamp(22px, 4.2vw, 40px);
+      font-weight: 900;
+      letter-spacing: -0.3px;
+      line-height: 1.18;
+      margin-bottom: 10px;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.7);
+      overflow-wrap: break-word;
+    }
+
+    .hero-desc {
+      font-size: 14px;
+      color: #e0e0e0;
+      margin-bottom: 18px;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hero-watch-btn {
+      padding: 11px 22px;
+      font-size: 14px;
+      font-weight: 900;
+      border-radius: 9px;
+      letter-spacing: 0.4px;
+    }
+
+    .hero-nav-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 12;
+      width: 36px;
+      height: 52px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      background: rgba(10, 10, 10, 0.65);
+      color: #ffffff;
+      font-size: 26px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(6px);
+      transition: background-color 0.18s ease, color 0.18s ease;
+    }
+
+    .hero-nav-arrow:hover {
+      background: var(--accent-green);
+      color: #000000;
+      border-color: var(--accent-green);
+    }
+
+    .hero-nav-arrow.prev {
+      left: 12px;
+    }
+
+    .hero-nav-arrow.next {
+      right: 12px;
+    }
+
+    .hero-dots-bar {
+      position: absolute;
+      bottom: 14px;
+      right: 24px;
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(0, 0, 0, 0.48);
+      padding: 6px 11px;
+      border-radius: 999px;
+      backdrop-filter: blur(4px);
+    }
+
+    .hero-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(255, 255, 255, 0.45);
+      cursor: pointer;
+      padding: 0;
+      transition: all 0.25s ease;
+    }
+
+    .hero-dot.active {
+      width: 24px;
+      background: var(--accent-green);
+    }
+
+    /* ================= BOTTOM HORIZONTAL MOVIE CAROUSELS ================= */
+    .rows-container {
+      padding: 12px 24px 64px;
+    }
+
+    .movie-row-section {
+      margin-bottom: 30px;
+    }
+
+    .row-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+
+    .row-title {
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .row-title::before {
+      content: "";
+      display: inline-block;
+      width: 4px;
+      height: 20px;
+      border-radius: 4px;
+      background: var(--accent-green);
+    }
+
+    .row-scroll-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .row-arrow-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(28, 28, 28, 0.9);
+      color: #ffffff;
+      font-size: 20px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.16s ease, color 0.16s ease;
+    }
+
+    .row-arrow-btn:hover {
+      background: var(--accent-green);
+      color: #000000;
+      border-color: var(--accent-green);
+    }
+
+    .row-track {
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      scroll-behavior: smooth;
+      padding: 4px 2px 10px;
+      scrollbar-width: none;
+    }
+
+    .row-track::-webkit-scrollbar {
+      display: none;
+    }
+
+    .movie-card {
+      position: relative;
+      flex: 0 0 265px;
+      height: 175px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+      cursor: pointer;
+      transition: transform 0.22s ease, border-color 0.22s ease;
+    }
+
+    .movie-card:hover {
+      transform: translateY(-4px) scale(1.015);
+      border-color: rgba(77, 191, 0, 0.65);
+    }
+
+    .movie-card-poster {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.35s ease;
+    }
+
+    .movie-card:hover .movie-card-poster {
+      transform: scale(1.06);
+    }
+
+    .movie-card-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.22) 0%, rgba(0, 0, 0, 0.15) 36%, rgba(0, 0, 0, 0.92) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px 12px;
+    }
+
+    .card-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .card-rating {
+      background: rgba(0, 0, 0, 0.75);
+      color: #facc15;
+      font-size: 11.5px;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 999px;
+      backdrop-filter: blur(4px);
+    }
+
+    .card-quick-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-icon-pill {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(12, 12, 12, 0.78);
+      color: #ffffff;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .card-icon-pill:hover {
+      background: var(--accent-green);
+      color: #000000;
+      transform: scale(1.08);
+    }
+
+    .card-icon-pill.saved {
+      background: var(--accent-green);
+      color: #000000;
+      border-color: var(--accent-green);
+    }
+
+    .card-icon-pill.delete:hover {
+      background: #dc2626;
+      color: #ffffff;
+      border-color: #dc2626;
+    }
+
+    .card-bottom-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-meta {
+      font-size: 11.5px;
+      color: #d4d4d4;
+      font-weight: 600;
+    }
+
+    .card-watch-row {
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-watch-btn {
+      padding: 5px 12px;
+      font-size: 11.5px;
+      font-weight: 900;
+      border-radius: 7px;
+    }
+
+    /* ================= FOOTER ================= */
+    .site-footer {
+      border-top: 1px solid var(--border-subtle);
+      background: #0b0b0b;
+      padding: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    /* ================= MODALS (VIDEO PLAYER, ADD MOVIE, GITHUB EXPORT) ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 300;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 900px;
+      background: #181818;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 18px;
+      box-shadow: var(--shadow-modal);
+      overflow: hidden;
+      margin: auto;
+    }
+
+    .modal-dialog.narrow {
+      max-width: 500px;
+      padding: 20px;
+    }
+
+    .player-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-subtle);
+      gap: 10px;
+    }
+
+    .player-header h3 {
+      font-size: 17px;
+      font-weight: 900;
+    }
+
+    .close-modal-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .close-modal-btn:hover {
+      background: #dc2626;
+      border-color: #dc2626;
+    }
+
+    .video-stage {
+      width: 100%;
+      background: #000000;
+      aspect-ratio: 16 / 9;
+      max-height: 56vh;
+    }
+
+    .video-stage video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+    }
+
+    .player-body {
+      padding: 16px 18px 20px;
+    }
+
+    .player-controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .quality-pills {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .quality-pill {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: #242424;
+      color: #e5e5e5;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .quality-pill.active {
+      background: var(--accent-green);
+      color: #000000;
+      border-color: var(--accent-green);
+    }
+
+    .player-synopsis {
+      font-size: 13.5px;
+      color: #d4d4d4;
+      margin-bottom: 16px;
+    }
+
+    .related-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .related-mini-card {
+      background: #222222;
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .related-mini-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent-green);
+    }
+
+    .related-mini-card img {
+      width: 100%;
+      height: 92px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .related-mini-card div {
+      padding: 8px 10px;
+      font-size: 12.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ================= FORM ELEMENTS ================= */
+    .form-field {
+      margin-bottom: 12px;
+    }
+
+    .form-field label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #e5e5e5;
+      margin-bottom: 5px;
+    }
+
+    .form-field input,
+    .form-field select,
+    .form-field textarea {
+      width: 100%;
+      background: #242424;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+      padding: 9px 12px;
+      color: #ffffff;
+      font-size: 13.5px;
+      outline: none;
+    }
+
+    .form-field input:focus,
+    .form-field select:focus,
+    .form-field textarea:focus {
+      border-color: var(--accent-green);
+    }
+
+    .poster-preview-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #202020;
+      border: 1px dashed rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      padding: 10px;
+    }
+
+    .poster-preview-box img {
+      width: 84px;
+      height: 54px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #111111;
+      flex-shrink: 0;
+    }
+
+    /* ================= TOAST NOTIFICATIONS ================= */
+    .toast-container {
+      position: fixed;
+      bottom: 70px;
+      right: 16px;
+      z-index: 400;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: calc(100vw - 32px);
+    }
+
+    .toast-item {
+      background: #1f1f1f;
+      color: #ffffff;
+      border: 1px solid rgba(77, 191, 0, 0.5);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* ================= MOBILE RESPONSIVE RULES (375px - 768px) ================= */
+    @media (max-width: 768px) {
+      .left-sidebar {
+        top: auto;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        width: 100%;
+        height: 56px;
+        flex-direction: row;
+        justify-content: space-around;
+        padding-top: 0;
+        border-right: none;
+        border-top: 1px solid var(--border-subtle);
+      }
+
+      .top-navbar {
+        padding: 8px 10px;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .brand-logo {
+        font-size: 18px;
+      }
+
+      .nav-links {
+        display: none;
+      }
+
+      .nav-right {
+        width: 100%;
+        justify-content: space-between;
+        gap: 6px;
+      }
+
+      .search-wrapper {
+        flex: 1 1 auto;
+        width: auto;
+        min-width: 110px;
+      }
+
+      .search-wrapper input {
+        padding: 6px 10px 6px 30px;
+        font-size: 12.5px;
+      }
+
+      .top-navbar .btn {
+        padding: 6px 10px;
+        font-size: 12px;
+        border-radius: 9px;
+      }
+
+      .main-content {
+        margin-left: 0;
+        width: 100%;
+        padding-top: 94px;
+        padding-bottom: 66px;
+      }
+
+      .hero-slide-item {
+        min-height: 330px;
+        padding: 24px 18px 48px;
+      }
+
+      .hero-nav-arrow {
+        width: 30px;
+        height: 42px;
+        font-size: 20px;
+      }
+
+      .hero-nav-arrow.prev {
+        left: 6px;
+      }
+
+      .hero-nav-arrow.next {
+        right: 6px;
+      }
+
+      .hero-dots-bar {
+        right: 50%;
+        transform: translateX(50%);
+        bottom: 10px;
+      }
+
+      .rows-container {
+        padding: 12px 14px 48px;
+      }
+
+      .row-title {
+        font-size: 16px;
+      }
+
+      .row-arrow-btn {
+        width: 30px;
+        height: 30px;
+        font-size: 18px;
+      }
+
+      .movie-card {
+        flex: 0 0 225px;
+        height: 152px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= LEFT / BOTTOM ICON NAVIGATION ================= -->
+  <aside class="left-sidebar" aria-label="Sidebar Navigation">
+    <button type="button" class="sidebar-icon-btn" title="ស្វែងរករឿង (Search)" onclick="focusSearch()">
+      <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"></path></svg>
+    </button>
+
+    <button type="button" class="sidebar-icon-btn active" id="sb-home" title="ទំព័រដើម (Home)" onclick="setActiveView('All', this)">
+      <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"></path></svg>
+    </button>
+
+    <button type="button" class="sidebar-icon-btn" id="sb-trending" title="រឿងពេញនិយម (Trending)" onclick="setActiveView('TRENDING NOW', this)">
+      <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"></path></svg>
+    </button>
+
+    <button type="button" class="sidebar-icon-btn" id="sb-watchlist" title="បញ្ជីរឿងដែលបានរក្សាទុក (Watchlist)" onclick="setActiveView('Watchlist', this)">
+      <svg viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z"></path></svg>
+      <span class="sidebar-badge" id="watchlist-count">0</span>
+    </button>
+
+    <button type="button" class="sidebar-icon-btn" id="sb-scifi" title="Action &amp; Sci-Fi" onclick="setActiveView('ACTION &amp; SCI-FI', this)">
+      <svg viewBox="0 0 24 24"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"></path></svg>
+    </button>
+
+    <button type="button" class="sidebar-icon-btn" title="បន្ថែមរឿងថ្មី (+ បន្ថែម)" onclick="openAddModal()">
+      <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"></path></svg>
+    </button>
+  </aside>
+
+  <!-- ================= TOP RESPONSIVE NAVBAR ================= -->
+  <header class="top-navbar">
+    <a href="#top" class="brand-logo" onclick="setActiveView('All')">MOVIE<span>DESIGN</span></a>
+
+    <nav class="nav-links">
+      <button type="button" class="nav-tab active" data-view="All" onclick="setActiveView('All')">ទំព័រដើម</button>
+      <button type="button" class="nav-tab" data-view="NEW RELEASES" onclick="setActiveView('NEW RELEASES')">New Releases</button>
+      <button type="button" class="nav-tab" data-view="TRENDING NOW" onclick="setActiveView('TRENDING NOW')">Trending</button>
+      <button type="button" class="nav-tab" data-view="ACTION &amp; SCI-FI" onclick="setActiveView('ACTION &amp; SCI-FI')">Action &amp; Sci-Fi</button>
+      <button type="button" class="nav-tab" data-view="DRAMA &amp; ADVENTURE" onclick="setActiveView('DRAMA &amp; ADVENTURE')">Drama &amp; Adventure</button>
+      <button type="button" class="nav-tab" data-view="Watchlist" onclick="setActiveView('Watchlist')">បញ្ជីរក្សាទុក</button>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search-wrapper">
+        <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"></path></svg>
+        <input type="text" id="movie-search-input" placeholder="ស្វែងរករឿង..." oninput="handleSearch(this.value)">
+      </div>
+      <button type="button" class="btn btn-watch" onclick="openAddModal()">+ បន្ថែម</button>
+      <button type="button" class="btn btn-ghost" onclick="openExportModal()">GitHub</button>
+    </div>
+  </header>
+
+  <!-- ================= MAIN CONTENT ================= -->
+  <main id="top" class="main-content">
+
+    <!-- TOP 4-SLIDE HERO CAROUSEL (ស្លាយខាងលើ) -->
+    <section class="hero-carousel" id="heroSlider" aria-label="Featured Movies Carousel">
+      <div class="hero-slides-track" id="hero-slides-track" style="transform: translateX(-300%);">
+          <article class="hero-slide-item">
+            <img class="hero-backdrop-img" src="https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&amp;fit=crop&amp;w=1200&amp;q=80" alt="TEARS OF STEEL: CYBER WAR" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22500%22%20viewBox%3D%220%200%20800%20500%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233f0d12%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23121212%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22800%22%20height%3D%22500%22%20fill%3D%22url(%23g)%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22400%22%20cy%3D%22210%22%20r%3D%2256%22%20fill%3D%22%234dbf00%22%20fill-opacity%3D%220.92%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpolygon%20points%3D%22386%2C184%20386%2C236%20428%2C210%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22325%22%20font-size%3D%2232%22%20font-weight%3D%22900%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMOVIE%20DESIGN%20HD%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22368%22%20font-size%3D%2219%22%20font-weight%3D%22700%22%20fill%3D%22%234dbf00%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ESTREAMING%20NOW%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E';">
+            <div class="hero-red-gradient"></div>
+
+            <div class="hero-details">
+              <div class="hero-meta-badges">
+                <span class="badge-hd">1080P FULL HD</span>
+                <span class="badge-pill">2026 • 2h 18m • Sci-Fi</span>
+                <span style="color:#facc15;">★ 8.9</span>
+              </div>
+
+              <h1 class="hero-title">TEARS OF STEEL: CYBER WAR</h1>
+              <p class="hero-desc">នៅក្នុងទីក្រុង Amsterdam នាពេលអនាគត ក្រុមអ្នកវិទ្យាសាស្ត្រ និងអ្នកចម្បាំងត្រូវរួមដៃគ្នាដើម្បីបញ្ឈប់កងទ័ពមនុស្សយន្តដែលកំពុងគំរាមកំហែងដល់មនុស្សជាតិ។</p>
+
+              <div class="hero-actions">
+                <button type="button" class="btn btn-watch hero-watch-btn" onclick="openPlayerModal('mov-tears-of-steel')">▶ WATCH</button>
+                <button type="button" class="btn btn-ghost" onclick="toggleWatchlist('mov-tears-of-steel')">+ រក្សាទុកទុកមើល</button>
+                <button type="button" class="btn btn-ghost" onclick="moveHeroSlide(1)">ប្តូររឿងពិសេស ↻</button>
+              </div>
+            </div>
+          </article>
+        
+          <article class="hero-slide-item">
+            <img class="hero-backdrop-img" src="https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&amp;fit=crop&amp;w=1200&amp;q=80" alt="1917: FRONTLINE VALOR" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22500%22%20viewBox%3D%220%200%20800%20500%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233f0d12%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23121212%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22800%22%20height%3D%22500%22%20fill%3D%22url(%23g)%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22400%22%20cy%3D%22210%22%20r%3D%2256%22%20fill%3D%22%234dbf00%22%20fill-opacity%3D%220.92%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpolygon%20points%3D%22386%2C184%20386%2C236%20428%2C210%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22325%22%20font-size%3D%2232%22%20font-weight%3D%22900%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMOVIE%20DESIGN%20HD%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22368%22%20font-size%3D%2219%22%20font-weight%3D%22700%22%20fill%3D%22%234dbf00%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ESTREAMING%20NOW%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E';">
+            <div class="hero-red-gradient"></div>
+
+            <div class="hero-details">
+              <div class="hero-meta-badges">
+                <span class="badge-hd">1080P FULL HD</span>
+                <span class="badge-pill">2025 • 1h 59m • War / Action</span>
+                <span style="color:#facc15;">★ 8.7</span>
+              </div>
+
+              <h1 class="hero-title">1917: FRONTLINE VALOR</h1>
+              <p class="hero-desc">ទាហានវ័យក្មេងពីរនាក់ត្រូវឆ្លងកាត់សមរភូមិដ៏គ្រោះថ្នាក់ ដើម្បីបញ្ជូនសារសម្ងាត់ជួយសង្គ្រោះជីវិតកងទ័ពរាប់ពាន់នាក់មុនពេលថ្ងៃរះ។</p>
+
+              <div class="hero-actions">
+                <button type="button" class="btn btn-watch hero-watch-btn" onclick="openPlayerModal('mov-1917-frontline')">▶ WATCH</button>
+                <button type="button" class="btn btn-ghost" onclick="toggleWatchlist('mov-1917-frontline')">+ រក្សាទុកទុកមើល</button>
+                <button type="button" class="btn btn-ghost" onclick="moveHeroSlide(1)">ប្តូររឿងពិសេស ↻</button>
+              </div>
+            </div>
+          </article>
+        
+          <article class="hero-slide-item">
+            <img class="hero-backdrop-img" src="https://images.unsplash.com/photo-1635805737707-575885ab0820?auto=format&amp;fit=crop&amp;w=1200&amp;q=80" alt="AVENGERS: ETERNAL CLASH" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22500%22%20viewBox%3D%220%200%20800%20500%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233f0d12%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23121212%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22800%22%20height%3D%22500%22%20fill%3D%22url(%23g)%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22400%22%20cy%3D%22210%22%20r%3D%2256%22%20fill%3D%22%234dbf00%22%20fill-opacity%3D%220.92%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpolygon%20points%3D%22386%2C184%20386%2C236%20428%2C210%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22325%22%20font-size%3D%2232%22%20font-weight%3D%22900%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMOVIE%20DESIGN%20HD%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22368%22%20font-size%3D%2219%22%20font-weight%3D%22700%22%20fill%3D%22%234dbf00%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ESTREAMING%20NOW%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E';">
+            <div class="hero-red-gradient"></div>
+
+            <div class="hero-details">
+              <div class="hero-meta-badges">
+                <span class="badge-hd">1080P FULL HD</span>
+                <span class="badge-pill">2026 • 2h 35m • Action</span>
+                <span style="color:#facc15;">★ 9.1</span>
+              </div>
+
+              <h1 class="hero-title">AVENGERS: ETERNAL CLASH</h1>
+              <p class="hero-desc">ក្រុមវីរបុរសកំពូលប្រមូលផ្តុំកម្លាំងចុងក្រោយជាមួយបច្ចេកវិទ្យាទំនើប ដើម្បីការពារភពផែនដីពីការឈ្លានពានពីភពក្រៅ។</p>
+
+              <div class="hero-actions">
+                <button type="button" class="btn btn-watch hero-watch-btn" onclick="openPlayerModal('mov-avengers-clash')">▶ WATCH</button>
+                <button type="button" class="btn btn-ghost" onclick="toggleWatchlist('mov-avengers-clash')">+ រក្សាទុកទុកមើល</button>
+                <button type="button" class="btn btn-ghost" onclick="moveHeroSlide(1)">ប្តូររឿងពិសេស ↻</button>
+              </div>
+            </div>
+          </article>
+        
+          <article class="hero-slide-item">
+            <img class="hero-backdrop-img" src="https://images.unsplash.com/photo-1518709766631-a6a7f45921c3?auto=format&amp;fit=crop&amp;w=1200&amp;q=80" alt="SINTEL: THE LAST DRAGON" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22500%22%20viewBox%3D%220%200%20800%20500%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233f0d12%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23121212%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22800%22%20height%3D%22500%22%20fill%3D%22url(%23g)%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22400%22%20cy%3D%22210%22%20r%3D%2256%22%20fill%3D%22%234dbf00%22%20fill-opacity%3D%220.92%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpolygon%20points%3D%22386%2C184%20386%2C236%20428%2C210%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22325%22%20font-size%3D%2232%22%20font-weight%3D%22900%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMOVIE%20DESIGN%20HD%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22368%22%20font-size%3D%2219%22%20font-weight%3D%22700%22%20fill%3D%22%234dbf00%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ESTREAMING%20NOW%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E';">
+            <div class="hero-red-gradient"></div>
+
+            <div class="hero-details">
+              <div class="hero-meta-badges">
+                <span class="badge-hd">1080P FULL HD</span>
+                <span class="badge-pill">2025 • 1h 45m • Fantasy / Adventure</span>
+                <span style="color:#facc15;">★ 8.6</span>
+              </div>
+
+              <h1 class="hero-title">SINTEL: THE LAST DRAGON</h1>
+              <p class="hero-desc">ដំណើរផ្សងព្រេងស្វែងរកកូននាគតូចរបស់នារីអ្នកចម្បាំងក្លាហានម្នាក់ ឆ្លងកាត់ភ្នំទឹកកក និងទឹកដីអាថ៌កំបាំង។</p>
+
+              <div class="hero-actions">
+                <button type="button" class="btn btn-watch hero-watch-btn" onclick="openPlayerModal('mov-sintel-dragon')">▶ WATCH</button>
+                <button type="button" class="btn btn-ghost" onclick="toggleWatchlist('mov-sintel-dragon')">+ រក្សាទុកទុកមើល</button>
+                <button type="button" class="btn btn-ghost" onclick="moveHeroSlide(1)">ប្តូររឿងពិសេស ↻</button>
+              </div>
+            </div>
+          </article>
+        </div>
+
+      <button type="button" class="hero-nav-arrow prev" aria-label="Previous Slide" onclick="moveHeroSlide(-1)">‹</button>
+      <button type="button" class="hero-nav-arrow next" aria-label="Next Slide" onclick="moveHeroSlide(1)">›</button>
+
+      <div class="hero-dots-bar" id="hero-dots-bar">
+        <button type="button" class="hero-dot" aria-label="Slide 1" onclick="goToHeroSlide(0)"></button>
+      
+        <button type="button" class="hero-dot" aria-label="Slide 2" onclick="goToHeroSlide(1)"></button>
+      
+        <button type="button" class="hero-dot" aria-label="Slide 3" onclick="goToHeroSlide(2)"></button>
+      
+        <button type="button" class="hero-dot active" aria-label="Slide 4" onclick="goToHeroSlide(3)"></button>
+      </div>
+    </section>
+
+    <!-- BOTTOM HORIZONTAL MOVIE CAROUSELS (ស្លាយខាងក្រោម) -->
+    <section class="rows-container" id="movie-rows-container">
+        <div class="movie-row-section">
+          <div class="row-header">
+            <h2 class="row-title">NEW RELEASES</h2>
+            <div class="row-scroll-controls">
+              <button type="button" class="row-arrow-btn" aria-label="Scroll Left" onclick="scrollMovieRow('row-sec-0', -1)">‹</button>
+              <button type="button" class="row-arrow-btn" aria-label="Scroll Right" onclick="scrollMovieRow('row-sec-0', 1)">›</button>
+            </div>
+          </div>
+          <div class="row-track" id="row-sec-0">
+            
+        <article class="movie-card" onclick="openPlayerModal('mov-tears-of-steel')">
+          <img class="movie-card-poster" src="https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="TEARS OF STEEL: CYBER WAR" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22500%22%20viewBox%3D%220%200%20800%20500%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233f0d12%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23121212%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22800%22%20height%3D%22500%22%20fill%3D%22url(%23g)%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22400%22%20cy%3D%22210%22%20r%3D%2256%22%20fill%3D%22%234dbf00%22%20fill-opacity%3D%220.92%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpolygon%20points%3D%22386%2C184%20386%2C236%20428%2C210%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22325%22%20font-size%3D%2232%22%20font-weight%3D%22900%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMOVIE%20DESIGN%20HD%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22368%22%20font-size%3D%2219%22%20font-weight%3D%22700%22%20fill%3D%22%234dbf00%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ESTREAMING%20NOW%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E';">
+          <div class="movie-card-overlay">
+            <div class="card-top-bar">
+              <span class="card-rating">★ 8.9</span>
+              <div class="card-quick-actions" onclick="event.stopPropagation()">
+                <button type="button" class="card-icon-pill " title="រក្សាទុកទុកមើល" onclick="toggleWatchlist('mov-tears-of-steel')">🔖</button>
+                <button type="button" class="card-icon-pill delete" title="លុបរឿង" onclick="deleteMovieById('mov-tears-of-steel')">🗑️</button>
+              </div>
+            </div>
+
+            <div class="card-bottom-info">
+              <h3 class="card-title" title="TEARS OF STEEL: CYBER WAR">TEARS OF STEEL: CYBER WAR</h3>
+              <div class="card-meta">2026 • Sci-Fi • HD</div>
+              <div class="card-watch-row">
+                <button type="button" class="btn btn-watch card-watch-btn" onclick="event.stopPropagation(); openPlayerModal('mov-tears-of-steel')">▶ WATCH</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      
+        <article class="movie-card" onclick="openPlayerModal('mov-1917-frontline')">
+          <img class="movie-card-poster" src="https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="1917: FRONTLINE VALOR" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22500%22%20viewBox%3D%220%200%20800%20500%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233f0d12%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23121212%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22800%22%20height%3D%22500%22%20fill%3D%22url(%23g)%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22400%22%20cy%3D%22210%22%20r%3D%2256%22%20fill%3D%22%234dbf00%22%20fill-opacity%3D%220.92%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpolygon%20points%3D%22386%2C184%20386%2C236%20428%2C210%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22325%22%20font-size%3D%2232%22%20font-weight%3D%22900%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMOVIE%20DESIGN%20HD%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22368%22%20font-size%3D%2219%22%20font-weight%3D%22700%22%20fill%3D%22%234dbf00%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ESTREAMING%20NOW%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E';">
+          <div class="movie-card-overlay">
+            <div class="card-top-bar">
+              <span class="card-rating">★ 8.7</span>
+              <div class="card-quick-actions" onclick="event.stopPropagation()">
+                <button type="button" class="card-icon-pill " title="រក្សាទុកទុកមើល" onclick="toggleWatchlist('mov-1917-frontline')">🔖</button>
+                <button type="button" class="card-icon-pill delete" title="លុបរឿង" onclick="deleteMovieById('mov-1917-frontline')">🗑️</button>
+              </div>
+            </div>
+
+            <div class="card-bottom-info">
+              <h3 class="card-title" title="1917: FRONTLINE VALOR">1917: FRONTLINE VALOR</h3>
+              <div class="card-meta">2025 • War / Action • HD</div>
+              <div class="card-watch-row">
+                <button type="button" class="btn btn-watch card-watch-btn" onclick="event.stopPropagation(); openPlayerModal('mov-1917-frontline')">▶ WATCH</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      
+        <article class="movie-card" onclick="openPlayerModal('mov-avengers-clash')">
+          <img class="movie-card-poster" src="https://images.unsplash.com/photo-1635805737707-575885ab0820?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="AVENGERS: ETERNAL CLASH" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22500%22%20viewBox%3D%220%200%20800%20500%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233f0d12%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23121212%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22800%22%20height%3D%22500%22%20fill%3D%22url(%23g)%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22400%22%20cy%3D%22210%22%20r%3D%2256%22%20fill%3D%22%234dbf00%22%20fill-opacity%3D%220.92%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpolygon%20points%3D%22386%2C184%20386%2C236%20428%2C210%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22325%22%20font-size%3D%2232%22%20font-weight%3D%22900%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMOVIE%20DESIGN%20HD%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22368%22%20font-size%3D%2219%22%20font-weight%3D%22700%22%20fill%3D%22%234dbf00%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ESTREAMING%20NOW%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E';">
+          <div class="movie-card-overlay">
+            <div class="card-top-bar">
+              <span class="card-rating">★ 9.1</span>
+              <div class="card-quick-actions" onclick="event.stopPropagation()">
+                <button type="button" class="card-icon-pill " title="រក្សាទុកទុកមើល" onclick="toggleWatchlist('mov-avengers-clash')">🔖</button>
+                <button type="button" class="card-icon-pill delete" title="លុបរឿង" onclick="deleteMovieById('mov-avengers-clash')">🗑️</button>
+              </div>
+            </div>
+
+            <div class="card-bottom-info">
+              <h3 class="card-title" title="AVENGERS: ETERNAL CLASH">AVENGERS: ETERNAL CLASH</h3>
+              <div class="card-meta">2026 • Action • HD</div>
+              <div class="card-watch-row">
+                <button type="button" class="btn btn-watch card-watch-btn" onclick="event.stopPropagation(); openPlayerModal('mov-avengers-clash')">▶ WATCH</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      
+        <article class="movie-card" onclick="openPlayerModal('mov-sintel-dragon')">
+          <img class="movie-card-poster" src="https://images.unsplash.com/photo-1518709766631-a6a7f45921c3?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="SINTEL: THE LAST DRAGON" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22500%22%20viewBox%3D%220%200%20800%20500%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233f0d12%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23121212%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22800%22%20height%3D%22500%22%20fill%3D%22url(%23g)%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22400%22%20cy%3D%22210%22%20r%3D%2256%22%20fill%3D%22%234dbf00%22%20fill-opacity%3D%220.92%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpolygon%20points%3D%22386%2C184%20386%2C236%20428%2C210%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22325%22%20font-size%3D%2232%22%20font-weight%3D%22900%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMOVIE%20DESIGN%20HD%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22368%22%20font-size%3D%2219%22%20font-weight%3D%22700%22%20fill%3D%22%234dbf00%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ESTREAMING%20NOW%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E';">
+          <div class="movie-card-overlay">
+            <div class="card-top-bar">
+              <span class="card-rating">★ 8.6</span>
+              <div class="card-quick-actions" onclick="event.stopPropagation()">
+                <button type="button" class="card-icon-pill " title="រក្សាទុកទុកមើល" onclick="toggleWatchlist('mov-sintel-dragon')">🔖</button>
+                <button type="button" class="card-icon-pill delete" title="លុបរឿង" onclick="deleteMovieById('mov-sintel-dragon')">🗑️</button>
+              </div>
+            </div>
+
+            <div class="card-bottom-info">
+              <h3 class="card-title" title="SINTEL: THE LAST DRAGON">SINTEL: THE LAST DRAGON</h3>
+              <div class="card-meta">2025 • Fantasy / Adventure • HD</div>
+              <div class="card-watch-row">
+                <button type="button" class="btn btn-watch card-watch-btn" onclick="event.stopPropagation(); openPlayerModal('mov-sintel-dragon')">▶ WATCH</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      
+        <article class="movie-card" onclick="openPlayerModal('mov-elephants-dream')">
+          <img class="movie-card-poster" src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="ELEPHANTS DREAM: MACHINE WORLD" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22500%22%20viewBox%3D%220%200%20800%20500%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233f0d12%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23121212%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22800%22%20height%3D%22500%22%20fill%3D%22url(%23g)%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22400%22%20cy%3D%22210%22%20r%3D%2256%22%20fill%3D%22%234dbf00%22%20fill-opacity%3D%220.92%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpolygon%20points%3D%22386%2C184%20386%2C236%20428%2C210%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22325%22%20font-size%3D%2232%22%20font-weight%3D%22900%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMOVIE%20DESIGN%20HD%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22368%22%20font-size%3D%2219%22%20font-weight%3D%22700%22%20fill%3D%22%234dbf00%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ESTREAMING%20NOW%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E';">
+          <div class="movie-card-overlay">
+            <div class="card-top-bar">
+              <span class="card-rating">★ 8.4</span>
+              <div class="card-quick-actions" onclick="event.stopPropagation()">
+                <button type="button" class="card-icon-pill " title="រក្សាទុកទុកមើល" onclick="toggleWatchlist('mov-elephants-dream')">🔖</button>
+                <button type="button" class="card-icon-pill delete" title="លុបរឿង" onclick="deleteMovieById('mov-elephants-dream')">🗑️</button>
+              </div>
+            </div>
+
+            <div class="card-bottom-info">
+              <h3 class="card-title" title="ELEPHANTS DREAM: MACHINE WORLD">ELEPHANTS DREAM: MACHINE WORLD</h3>
+              <div class="card-meta">2026 • Sci-Fi / Fantasy • HD</div>
+              <div class="card-watch-row">
+                <button type="button" class="btn btn-watch card-watch-btn" onclick="event.stopPropagation(); openPlayerModal('mov-elephants-dream')">▶ WATCH</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      
+          </div>
+        </div>
+      
+        <div class="movie-row-section">
+          <div class="row-header">
+            <h2 class="row-title">TRENDING NOW</h2>
+            <div class="row-scroll-controls">
+              <button type="button" class="row-arrow-btn" aria-label="Scroll Left" onclick="scrollMovieRow('row-sec-1', -1)">‹</button>
+              <button type="button" class="row-arrow-btn" aria-label="Scroll Right" onclick="scrollMovieRow('row-sec-1', 1)">›</button>
+            </div>
+          </div>
+          <div class="row-track" id="row-sec-1">
+            
+        <article class="movie-card" onclick="openPlayerModal('mov-big-buck-bunny')">
+          <img class="movie-card-poster" src="https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="BIG BUCK BUNNY: FOREST HERO" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22500%22%20viewBox%3D%220%200%20800%20500%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233f0d12%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23121212%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22800%22%20height%3D%22500%22%20fill%3D%22url(%23g)%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22400%22%20cy%3D%22210%22%20r%3D%2256%22%20fill%3D%22%234dbf00%22%20fill-opacity%3D%220.92%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpolygon%20points%3D%22386%2C184%20386%2C236%20428%2C210%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22325%22%20font-size%3D%2232%22%20font-weight%3D%22900%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMOVIE%20DESIGN%20HD%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22368%22%20font-size%3D%2219%22%20font-weight%3D%22700%22%20fill%3D%22%234dbf00%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ESTREAMING%20NOW%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E';">
+          <div class="movie-card-overlay">
+            <div class="card-top-bar">
+              <span class="card-rating">★ 8.8</span>
+              <div class="card-quick-actions" onclick="event.stopPropagation()">
+                <button type="button" class="card-icon-pill " title="រក្សាទុកទុកមើល" onclick="toggleWatchlist('mov-big-buck-bunny')">🔖</button>
+                <button type="button" class="card-icon-pill delete" title="លុបរឿង" onclick="deleteMovieById('mov-big-buck-bunny')">🗑️</button>
+              </div>
+            </div>
+
+            <div class="card-bottom-info">
+              <h3 class="card-title" title="BIG BUCK BUNNY: FOREST HERO">BIG BUCK BUNNY: FOREST HERO</h3>
+              <div class="card-meta">2025 • Animation / Comedy • HD</div>
+              <div class="card-watch-row">
+                <button type="button" class="btn btn-watch card-watch-btn" onclick="event.stopPropagation(); openPlayerModal('mov-big-buck-bunny')">▶ WATCH</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      
+        <article class="movie-card" onclick="openPlayerModal('mov-midnight-drift')">
+          <img class="movie-card-poster" src="https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="MIDNIGHT TOKYO DRIFT" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22500%22%20viewBox%3D%220%200%20800%20500%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233f0d12%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23121212%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22800%22%20height%3D%22500%22%20fill%3D%22url(%23g)%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22400%22%20cy%3D%22210%22%20r%3D%2256%22%20fill%3D%22%234dbf00%22%20fill-opacity%3D%220.92%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpolygon%20points%3D%22386%2C184%20386%2C236%20428%2C210%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22325%22%20font-size%3D%2232%22%20font-weight%3D%22900%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMOVIE%20DESIGN%20HD%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22368%22%20font-size%3D%2219%22%20font-weight%3D%22700%22%20fill%3D%22%234dbf00%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ESTREAMING%20NOW%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E';">
+          <div class="movie-card-overlay">
+            <div class="card-top-bar">
+              <span class="card-rating">★ 8.5</span>
+              <div class="card-quick-actions" onclick="event.stopPropagation()">
+                <button type="button" class="card-icon-pill " title="រក្សាទុកទុកមើល" onclick="toggleWatchlist('mov-midnight-drift')">🔖</button>
+                <button type="button" class="card-icon-pill delete" title="លុបរឿង" onclick="deleteMovieById('mov-midnight-drift')">🗑️</button>
+              </div>
+            </div>
+
+            <div class="card-bottom-info">
+              <h3 class="card-title" title="MIDNIGHT TOKYO DRIFT">MIDNIGHT TOKYO DRIFT</h3>
+              <div class="card-meta">2026 • Action / Racing • HD</div>
+              <div class="card-watch-row">
+                <button type="button" class="btn btn-watch card-watch-btn" onclick="event.stopPropagation(); openPlayerModal('mov-midnight-drift')">▶ WATCH</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      
+        <article class="movie-card" onclick="openPlayerModal('mov-titan-kong')">
+          <img class="movie-card-poster" src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="TITAN KONG: SKULL ISLAND" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22500%22%20viewBox%3D%220%200%20800%20500%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233f0d12%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23121212%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22800%22%20height%3D%22500%22%20fill%3D%22url(%23g)%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22400%22%20cy%3D%22210%22%20r%3D%2256%22%20fill%3D%22%234dbf00%22%20fill-opacity%3D%220.92%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpolygon%20points%3D%22386%2C184%20386%2C236%20428%2C210%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22325%22%20font-size%3D%2232%22%20font-weight%3D%22900%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMOVIE%20DESIGN%20HD%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22368%22%20font-size%3D%2219%22%20font-weight%3D%22700%22%20fill%3D%22%234dbf00%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ESTREAMING%20NOW%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E';">
+          <div class="movie-card-overlay">
+            <div class="card-top-bar">
+              <span class="card-rating">★ 8.7</span>
+              <div class="card-quick-actions" onclick="event.stopPropagation()">
+                <button type="button" class="card-icon-pill " title="រក្សាទុកទុកមើល" onclick="toggleWatchlist('mov-titan-kong')">🔖</button>
+                <button type="button" class="card-icon-pill delete" title="លុបរឿង" onclick="deleteMovieById('mov-titan-kong')">🗑️</button>
+              </div>
+            </div>
+
+            <div class="card-bottom-info">
+              <h3 class="card-title" title="TITAN KONG: SKULL ISLAND">TITAN KONG: SKULL ISLAND</h3>
+              <div class="card-meta">2025 • Adventure / Monster • HD</div>
+              <div class="card-watch-row">
+                <button type="button" class="btn btn-watch card-watch-btn" onclick="event.stopPropagation(); openPlayerModal('mov-titan-kong')">▶ WATCH</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      
+        <article class="movie-card" onclick="openPlayerModal('mov-shadow-samurai')">
+          <img class="movie-card-poster" src="https://images.unsplash.com/photo-1514539079130-25950c84af65?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="SHADOW OF THE RONIN" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22500%22%20viewBox%3D%220%200%20800%20500%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233f0d12%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23121212%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22800%22%20height%3D%22500%22%20fill%3D%22url(%23g)%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22400%22%20cy%3D%22210%22%20r%3D%2256%22%20fill%3D%22%234dbf00%22%20fill-opacity%3D%220.92%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpolygon%20points%3D%22386%2C184%20386%2C236%20428%2C210%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22325%22%20font-size%3D%2232%22%20font-weight%3D%22900%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMOVIE%20DESIGN%20HD%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22368%22%20font-size%3D%2219%22%20font-weight%3D%22700%22%20fill%3D%22%234dbf00%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ESTREAMING%20NOW%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E';">
+          <div class="movie-card-overlay">
+            <div class="card-top-bar">
+              <span class="card-rating">★ 8.9</span>
+              <div class="card-quick-actions" onclick="event.stopPropagation()">
+                <button type="button" class="card-icon-pill " title="រក្សាទុកទុកមើល" onclick="toggleWatchlist('mov-shadow-samurai')">🔖</button>
+                <button type="button" class="card-icon-pill delete" title="លុបរឿង" onclick="deleteMovieById('mov-shadow-samurai')">🗑️</button>
+              </div>
+            </div>
+
+            <div class="card-bottom-info">
+              <h3 class="card-title" title="SHADOW OF THE RONIN">SHADOW OF THE RONIN</h3>
+              <div class="card-meta">2026 • Action / Historical • HD</div>
+              <div class="card-watch-row">
+                <button type="button" class="btn btn-watch card-watch-btn" onclick="event.stopPropagation(); openPlayerModal('mov-shadow-samurai')">▶ WATCH</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      
+          </div>
+        </div>
+      
+        <div class="movie-row-section">
+          <div class="row-header">
+            <h2 class="row-title">ACTION &amp; SCI-FI</h2>
+            <div class="row-scroll-controls">
+              <button type="button" class="row-arrow-btn" aria-label="Scroll Left" onclick="scrollMovieRow('row-sec-2', -1)">‹</button>
+              <button type="button" class="row-arrow-btn" aria-label="Scroll Right" onclick="scrollMovieRow('row-sec-2', 1)">›</button>
+            </div>
+          </div>
+          <div class="row-track" id="row-sec-2">
+            
+        <article class="movie-card" onclick="openPlayerModal('mov-cyber-neon')">
+          <img class="movie-card-poster" src="https://images.unsplash.com/photo-1515630278258-407f66498911?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="NEON HORIZON 2099" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22500%22%20viewBox%3D%220%200%20800%20500%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233f0d12%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23121212%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22800%22%20height%3D%22500%22%20fill%3D%22url(%23g)%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22400%22%20cy%3D%22210%22%20r%3D%2256%22%20fill%3D%22%234dbf00%22%20fill-opacity%3D%220.92%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpolygon%20points%3D%22386%2C184%20386%2C236%20428%2C210%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22325%22%20font-size%3D%2232%22%20font-weight%3D%22900%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMOVIE%20DESIGN%20HD%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22368%22%20font-size%3D%2219%22%20font-weight%3D%22700%22%20fill%3D%22%234dbf00%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ESTREAMING%20NOW%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E';">
+          <div class="movie-card-overlay">
+            <div class="card-top-bar">
+              <span class="card-rating">★ 8.8</span>
+              <div class="card-quick-actions" onclick="event.stopPropagation()">
+                <button type="button" class="card-icon-pill " title="រក្សាទុកទុកមើល" onclick="toggleWatchlist('mov-cyber-neon')">🔖</button>
+                <button type="button" class="card-icon-pill delete" title="លុបរឿង" onclick="deleteMovieById('mov-cyber-neon')">🗑️</button>
+              </div>
+            </div>
+
+            <div class="card-bottom-info">
+              <h3 class="card-title" title="NEON HORIZON 2099">NEON HORIZON 2099</h3>
+              <div class="card-meta">2026 • Sci-Fi / Cyberpunk • HD</div>
+              <div class="card-watch-row">
+                <button type="button" class="btn btn-watch card-watch-btn" onclick="event.stopPropagation(); openPlayerModal('mov-cyber-neon')">▶ WATCH</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      
+        <article class="movie-card" onclick="openPlayerModal('mov-desert-storm')">
+          <img class="movie-card-poster" src="https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="DUNE SANDSTORM CHRONICLES" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22500%22%20viewBox%3D%220%200%20800%20500%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233f0d12%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23121212%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22800%22%20height%3D%22500%22%20fill%3D%22url(%23g)%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22400%22%20cy%3D%22210%22%20r%3D%2256%22%20fill%3D%22%234dbf00%22%20fill-opacity%3D%220.92%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpolygon%20points%3D%22386%2C184%20386%2C236%20428%2C210%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22325%22%20font-size%3D%2232%22%20font-weight%3D%22900%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMOVIE%20DESIGN%20HD%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22368%22%20font-size%3D%2219%22%20font-weight%3D%22700%22%20fill%3D%22%234dbf00%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ESTREAMING%20NOW%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E';">
+          <div class="movie-card-overlay">
+            <div class="card-top-bar">
+              <span class="card-rating">★ 9.0</span>
+              <div class="card-quick-actions" onclick="event.stopPropagation()">
+                <button type="button" class="card-icon-pill " title="រក្សាទុកទុកមើល" onclick="toggleWatchlist('mov-desert-storm')">🔖</button>
+                <button type="button" class="card-icon-pill delete" title="លុបរឿង" onclick="deleteMovieById('mov-desert-storm')">🗑️</button>
+              </div>
+            </div>
+
+            <div class="card-bottom-info">
+              <h3 class="card-title" title="DUNE SANDSTORM CHRONICLES">DUNE SANDSTORM CHRONICLES</h3>
+              <div class="card-meta">2025 • Sci-Fi / War • HD</div>
+              <div class="card-watch-row">
+                <button type="button" class="btn btn-watch card-watch-btn" onclick="event.stopPropagation(); openPlayerModal('mov-desert-storm')">▶ WATCH</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      
+        <article class="movie-card" onclick="openPlayerModal('mov-star-command')">
+          <img class="movie-card-poster" src="https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="STAR GALAXY COMMAND" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22500%22%20viewBox%3D%220%200%20800%20500%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233f0d12%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23121212%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22800%22%20height%3D%22500%22%20fill%3D%22url(%23g)%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22400%22%20cy%3D%22210%22%20r%3D%2256%22%20fill%3D%22%234dbf00%22%20fill-opacity%3D%220.92%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpolygon%20points%3D%22386%2C184%20386%2C236%20428%2C210%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22325%22%20font-size%3D%2232%22%20font-weight%3D%22900%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMOVIE%20DESIGN%20HD%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22368%22%20font-size%3D%2219%22%20font-weight%3D%22700%22%20fill%3D%22%234dbf00%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ESTREAMING%20NOW%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E';">
+          <div class="movie-card-overlay">
+            <div class="card-top-bar">
+              <span class="card-rating">★ 8.6</span>
+              <div class="card-quick-actions" onclick="event.stopPropagation()">
+                <button type="button" class="card-icon-pill " title="រក្សាទុកទុកមើល" onclick="toggleWatchlist('mov-star-command')">🔖</button>
+                <button type="button" class="card-icon-pill delete" title="លុបរឿង" onclick="deleteMovieById('mov-star-command')">🗑️</button>
+              </div>
+            </div>
+
+            <div class="card-bottom-info">
+              <h3 class="card-title" title="STAR GALAXY COMMAND">STAR GALAXY COMMAND</h3>
+              <div class="card-meta">2026 • Space / Action • HD</div>
+              <div class="card-watch-row">
+                <button type="button" class="btn btn-watch card-watch-btn" onclick="event.stopPropagation(); openPlayerModal('mov-star-command')">▶ WATCH</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      
+        <article class="movie-card" onclick="openPlayerModal('mov-quantum-shield')">
+          <img class="movie-card-poster" src="https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="QUANTUM PROTOCOL" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22500%22%20viewBox%3D%220%200%20800%20500%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233f0d12%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23121212%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22800%22%20height%3D%22500%22%20fill%3D%22url(%23g)%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22400%22%20cy%3D%22210%22%20r%3D%2256%22%20fill%3D%22%234dbf00%22%20fill-opacity%3D%220.92%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpolygon%20points%3D%22386%2C184%20386%2C236%20428%2C210%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22325%22%20font-size%3D%2232%22%20font-weight%3D%22900%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMOVIE%20DESIGN%20HD%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22368%22%20font-size%3D%2219%22%20font-weight%3D%22700%22%20fill%3D%22%234dbf00%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ESTREAMING%20NOW%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E';">
+          <div class="movie-card-overlay">
+            <div class="card-top-bar">
+              <span class="card-rating">★ 8.4</span>
+              <div class="card-quick-actions" onclick="event.stopPropagation()">
+                <button type="button" class="card-icon-pill " title="រក្សាទុកទុកមើល" onclick="toggleWatchlist('mov-quantum-shield')">🔖</button>
+                <button type="button" class="card-icon-pill delete" title="លុបរឿង" onclick="deleteMovieById('mov-quantum-shield')">🗑️</button>
+              </div>
+            </div>
+
+            <div class="card-bottom-info">
+              <h3 class="card-title" title="QUANTUM PROTOCOL">QUANTUM PROTOCOL</h3>
+              <div class="card-meta">2026 • Thriller / Sci-Fi • HD</div>
+              <div class="card-watch-row">
+                <button type="button" class="btn btn-watch card-watch-btn" onclick="event.stopPropagation(); openPlayerModal('mov-quantum-shield')">▶ WATCH</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      
+          </div>
+        </div>
+      
+        <div class="movie-row-section">
+          <div class="row-header">
+            <h2 class="row-title">DRAMA &amp; ADVENTURE</h2>
+            <div class="row-scroll-controls">
+              <button type="button" class="row-arrow-btn" aria-label="Scroll Left" onclick="scrollMovieRow('row-sec-3', -1)">‹</button>
+              <button type="button" class="row-arrow-btn" aria-label="Scroll Right" onclick="scrollMovieRow('row-sec-3', 1)">›</button>
+            </div>
+          </div>
+          <div class="row-track" id="row-sec-3">
+            
+        <article class="movie-card" onclick="openPlayerModal('mov-deep-ocean')">
+          <img class="movie-card-poster" src="https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="ABYSS: DEEP OCEAN QUEST" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22500%22%20viewBox%3D%220%200%20800%20500%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233f0d12%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23121212%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22800%22%20height%3D%22500%22%20fill%3D%22url(%23g)%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22400%22%20cy%3D%22210%22%20r%3D%2256%22%20fill%3D%22%234dbf00%22%20fill-opacity%3D%220.92%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpolygon%20points%3D%22386%2C184%20386%2C236%20428%2C210%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22325%22%20font-size%3D%2232%22%20font-weight%3D%22900%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMOVIE%20DESIGN%20HD%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22368%22%20font-size%3D%2219%22%20font-weight%3D%22700%22%20fill%3D%22%234dbf00%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ESTREAMING%20NOW%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E';">
+          <div class="movie-card-overlay">
+            <div class="card-top-bar">
+              <span class="card-rating">★ 8.5</span>
+              <div class="card-quick-actions" onclick="event.stopPropagation()">
+                <button type="button" class="card-icon-pill " title="រក្សាទុកទុកមើល" onclick="toggleWatchlist('mov-deep-ocean')">🔖</button>
+                <button type="button" class="card-icon-pill delete" title="លុបរឿង" onclick="deleteMovieById('mov-deep-ocean')">🗑️</button>
+              </div>
+            </div>
+
+            <div class="card-bottom-info">
+              <h3 class="card-title" title="ABYSS: DEEP OCEAN QUEST">ABYSS: DEEP OCEAN QUEST</h3>
+              <div class="card-meta">2026 • Adventure / Mystery • HD</div>
+              <div class="card-watch-row">
+                <button type="button" class="btn btn-watch card-watch-btn" onclick="event.stopPropagation(); openPlayerModal('mov-deep-ocean')">▶ WATCH</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      
+        <article class="movie-card" onclick="openPlayerModal('mov-alpine-peak')">
+          <img class="movie-card-poster" src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="EVEREST: BEYOND THE CLOUDS" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22500%22%20viewBox%3D%220%200%20800%20500%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233f0d12%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23121212%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22800%22%20height%3D%22500%22%20fill%3D%22url(%23g)%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22400%22%20cy%3D%22210%22%20r%3D%2256%22%20fill%3D%22%234dbf00%22%20fill-opacity%3D%220.92%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpolygon%20points%3D%22386%2C184%20386%2C236%20428%2C210%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22325%22%20font-size%3D%2232%22%20font-weight%3D%22900%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMOVIE%20DESIGN%20HD%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22368%22%20font-size%3D%2219%22%20font-weight%3D%22700%22%20fill%3D%22%234dbf00%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ESTREAMING%20NOW%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E';">
+          <div class="movie-card-overlay">
+            <div class="card-top-bar">
+              <span class="card-rating">★ 8.7</span>
+              <div class="card-quick-actions" onclick="event.stopPropagation()">
+                <button type="button" class="card-icon-pill " title="រក្សាទុកទុកមើល" onclick="toggleWatchlist('mov-alpine-peak')">🔖</button>
+                <button type="button" class="card-icon-pill delete" title="លុបរឿង" onclick="deleteMovieById('mov-alpine-peak')">🗑️</button>
+              </div>
+            </div>
+
+            <div class="card-bottom-info">
+              <h3 class="card-title" title="EVEREST: BEYOND THE CLOUDS">EVEREST: BEYOND THE CLOUDS</h3>
+              <div class="card-meta">2025 • Drama / Survival • HD</div>
+              <div class="card-watch-row">
+                <button type="button" class="btn btn-watch card-watch-btn" onclick="event.stopPropagation(); openPlayerModal('mov-alpine-peak')">▶ WATCH</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      
+        <article class="movie-card" onclick="openPlayerModal('mov-golden-horizon')">
+          <img class="movie-card-poster" src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="THE LAST VOYAGE HOME" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22500%22%20viewBox%3D%220%200%20800%20500%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233f0d12%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23121212%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22800%22%20height%3D%22500%22%20fill%3D%22url(%23g)%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22400%22%20cy%3D%22210%22%20r%3D%2256%22%20fill%3D%22%234dbf00%22%20fill-opacity%3D%220.92%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpolygon%20points%3D%22386%2C184%20386%2C236%20428%2C210%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22325%22%20font-size%3D%2232%22%20font-weight%3D%22900%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMOVIE%20DESIGN%20HD%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22368%22%20font-size%3D%2219%22%20font-weight%3D%22700%22%20fill%3D%22%234dbf00%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ESTREAMING%20NOW%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E';">
+          <div class="movie-card-overlay">
+            <div class="card-top-bar">
+              <span class="card-rating">★ 8.6</span>
+              <div class="card-quick-actions" onclick="event.stopPropagation()">
+                <button type="button" class="card-icon-pill " title="រក្សាទុកទុកមើល" onclick="toggleWatchlist('mov-golden-horizon')">🔖</button>
+                <button type="button" class="card-icon-pill delete" title="លុបរឿង" onclick="deleteMovieById('mov-golden-horizon')">🗑️</button>
+              </div>
+            </div>
+
+            <div class="card-bottom-info">
+              <h3 class="card-title" title="THE LAST VOYAGE HOME">THE LAST VOYAGE HOME</h3>
+              <div class="card-meta">2026 • Drama / Journey • HD</div>
+              <div class="card-watch-row">
+                <button type="button" class="btn btn-watch card-watch-btn" onclick="event.stopPropagation(); openPlayerModal('mov-golden-horizon')">▶ WATCH</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      
+        <article class="movie-card" onclick="openPlayerModal('mov-emerald-valley')">
+          <img class="movie-card-poster" src="https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="SECRETS OF EMERALD VALLEY" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22500%22%20viewBox%3D%220%200%20800%20500%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233f0d12%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23121212%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22800%22%20height%3D%22500%22%20fill%3D%22url(%23g)%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22400%22%20cy%3D%22210%22%20r%3D%2256%22%20fill%3D%22%234dbf00%22%20fill-opacity%3D%220.92%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpolygon%20points%3D%22386%2C184%20386%2C236%20428%2C210%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22325%22%20font-size%3D%2232%22%20font-weight%3D%22900%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMOVIE%20DESIGN%20HD%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22368%22%20font-size%3D%2219%22%20font-weight%3D%22700%22%20fill%3D%22%234dbf00%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ESTREAMING%20NOW%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E';">
+          <div class="movie-card-overlay">
+            <div class="card-top-bar">
+              <span class="card-rating">★ 8.3</span>
+              <div class="card-quick-actions" onclick="event.stopPropagation()">
+                <button type="button" class="card-icon-pill " title="រក្សាទុកទុកមើល" onclick="toggleWatchlist('mov-emerald-valley')">🔖</button>
+                <button type="button" class="card-icon-pill delete" title="លុបរឿង" onclick="deleteMovieById('mov-emerald-valley')">🗑️</button>
+              </div>
+            </div>
+
+            <div class="card-bottom-info">
+              <h3 class="card-title" title="SECRETS OF EMERALD VALLEY">SECRETS OF EMERALD VALLEY</h3>
+              <div class="card-meta">2025 • Adventure / Drama • HD</div>
+              <div class="card-watch-row">
+                <button type="button" class="btn btn-watch card-watch-btn" onclick="event.stopPropagation(); openPlayerModal('mov-emerald-valley')">▶ WATCH</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      
+          </div>
+        </div>
+      </section>
+
+    <!-- FOOTER -->
+    <footer class="site-footer">
+      <div>
+        <strong style="color:#ffffff; font-size:15px;">MOVIE<span style="color:var(--accent-green);">DESIGN</span></strong>
+        <p style="margin-top:4px;">វេបសាយទស្សនារឿង និងវីដេអូ HD ឥតគិតថ្លៃ • មានស្លាយរូបភាពខាងលើ និងស្លាយរឿងខាងក្រោមពេញលេញ។</p>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-watch" onclick="openAddModal()">+ បន្ថែមរឿងថ្មី</button>
+        <button type="button" class="btn btn-ghost" onclick="openExportModal()">📤 Copy Code ដាក់ GitHub</button>
+        <button type="button" class="btn btn-ghost" onclick="resetMovies()">🔄 Reset</button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- ================= INTERACTIVE HTML5 VIDEO PLAYER MODAL ================= -->
+  <div id="player-modal" class="modal-backdrop" onclick="closeOnBackdrop(event, 'player-modal')">
+    <div class="modal-dialog">
+      <div class="player-header">
+        <div>
+          <h3 id="player-movie-title">TEARS OF STEEL: CYBER WAR</h3>
+          <span id="player-movie-meta" style="font-size:12px; color:var(--text-secondary);">1080p Full HD • 2026 • Sci-Fi • ★ 8.9</span>
+        </div>
+        <button type="button" class="close-modal-btn" onclick="closePlayerModal()">✕</button>
+      </div>
+
+      <div class="video-stage">
+        <video id="cinema-video" controls="" playsinline="" preload="metadata" poster="https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&amp;fit=crop&amp;w=900&amp;q=80"></video>
+      </div>
+
+      <div class="player-body">
+        <div class="player-controls-bar">
+          <div class="quality-pills">
+            <span style="font-size:12px; font-weight:800; color:#a3a3a3; margin-right:4px;">កម្រិតរូបភាព៖</span>
+            <button type="button" class="quality-pill active" onclick="setVideoQuality(this, '1080p Full HD')">1080p Full HD</button>
+            <button type="button" class="quality-pill" onclick="setVideoQuality(this, '720p HD')">720p HD</button>
+            <button type="button" class="quality-pill" onclick="setVideoQuality(this, '480p')">480p</button>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-ghost" id="player-watchlist-btn" onclick="togglePlayerWatchlist()">+ រក្សាទុកទុកមើល</button>
+            <button type="button" class="btn btn-danger" id="player-delete-btn" onclick="deleteCurrentPlayerMovie()">🗑️ លុបរឿង</button>
+          </div>
+        </div>
+
+        <p class="player-synopsis" id="player-synopsis">នៅក្នុងទីក្រុង Amsterdam នាពេលអនាគត ក្រុមអ្នកវិទ្យាសាស្ត្រ និងអ្នកចម្បាំងត្រូវរួមដៃគ្នាដើម្បីបញ្ឈប់កងទ័ពមនុស្សយន្ត។</p>
+
+        <h4 style="font-size:14px; font-weight:900; text-transform:uppercase; color:var(--accent-green);">រឿងស្រដៀងគ្នា (Related Movies)</h4>
+        <div class="related-mini-grid" id="related-movies-grid">
+        <div class="related-mini-card" onclick="openPlayerModal('mov-elephants-dream')">
+          <img src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="ELEPHANTS DREAM: MACHINE WORLD" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22500%22%20viewBox%3D%220%200%20800%20500%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233f0d12%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23121212%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22800%22%20height%3D%22500%22%20fill%3D%22url(%23g)%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22400%22%20cy%3D%22210%22%20r%3D%2256%22%20fill%3D%22%234dbf00%22%20fill-opacity%3D%220.92%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpolygon%20points%3D%22386%2C184%20386%2C236%20428%2C210%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22325%22%20font-size%3D%2232%22%20font-weight%3D%22900%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMOVIE%20DESIGN%20HD%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22368%22%20font-size%3D%2219%22%20font-weight%3D%22700%22%20fill%3D%22%234dbf00%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ESTREAMING%20NOW%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E';">
+          <div>▶ ELEPHANTS DREAM: MACHINE WORLD</div>
+        </div>
+      
+        <div class="related-mini-card" onclick="openPlayerModal('mov-sintel-dragon')">
+          <img src="https://images.unsplash.com/photo-1518709766631-a6a7f45921c3?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="SINTEL: THE LAST DRAGON" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22500%22%20viewBox%3D%220%200%20800%20500%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233f0d12%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23121212%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22800%22%20height%3D%22500%22%20fill%3D%22url(%23g)%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22400%22%20cy%3D%22210%22%20r%3D%2256%22%20fill%3D%22%234dbf00%22%20fill-opacity%3D%220.92%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpolygon%20points%3D%22386%2C184%20386%2C236%20428%2C210%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22325%22%20font-size%3D%2232%22%20font-weight%3D%22900%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMOVIE%20DESIGN%20HD%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22368%22%20font-size%3D%2219%22%20font-weight%3D%22700%22%20fill%3D%22%234dbf00%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ESTREAMING%20NOW%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E';">
+          <div>▶ SINTEL: THE LAST DRAGON</div>
+        </div>
+      
+        <div class="related-mini-card" onclick="openPlayerModal('mov-avengers-clash')">
+          <img src="https://images.unsplash.com/photo-1635805737707-575885ab0820?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="AVENGERS: ETERNAL CLASH" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22500%22%20viewBox%3D%220%200%20800%20500%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233f0d12%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23121212%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22800%22%20height%3D%22500%22%20fill%3D%22url(%23g)%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22400%22%20cy%3D%22210%22%20r%3D%2256%22%20fill%3D%22%234dbf00%22%20fill-opacity%3D%220.92%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpolygon%20points%3D%22386%2C184%20386%2C236%20428%2C210%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22325%22%20font-size%3D%2232%22%20font-weight%3D%22900%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMOVIE%20DESIGN%20HD%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22368%22%20font-size%3D%2219%22%20font-weight%3D%22700%22%20fill%3D%22%234dbf00%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ESTREAMING%20NOW%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E';">
+          <div>▶ AVENGERS: ETERNAL CLASH</div>
+        </div>
+      
+        <div class="related-mini-card" onclick="openPlayerModal('mov-1917-frontline')">
+          <img src="https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="1917: FRONTLINE VALOR" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22500%22%20viewBox%3D%220%200%20800%20500%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233f0d12%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23121212%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22800%22%20height%3D%22500%22%20fill%3D%22url(%23g)%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22400%22%20cy%3D%22210%22%20r%3D%2256%22%20fill%3D%22%234dbf00%22%20fill-opacity%3D%220.92%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpolygon%20points%3D%22386%2C184%20386%2C236%20428%2C210%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22325%22%20font-size%3D%2232%22%20font-weight%3D%22900%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMOVIE%20DESIGN%20HD%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ctext%20x%3D%22400%22%20y%3D%22368%22%20font-size%3D%2219%22%20font-weight%3D%22700%22%20fill%3D%22%234dbf00%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ESTREAMING%20NOW%3C%2Ftext%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E';">
+          <div>▶ 1917: FRONTLINE VALOR</div>
+        </div>
+      </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ADD MOVIE MODAL ================= -->
+  <div id="add-modal" class="modal-backdrop" onclick="closeOnBackdrop(event, 'add-modal')">
+    <div class="modal-dialog narrow">
+      <div class="player-header" style="padding:0 0 12px; margin-bottom:14px;">
+        <h3>+ បន្ថែមរឿង &amp; វីដេអូថ្មី</h3>
+        <button type="button" class="close-modal-btn" onclick="closeModal('add-modal')">✕</button>
+      </div>
+
+      <form onsubmit="submitNewMovie(event)">
+        <div class="form-field">
+          <label for="inp-title">ចំណងជើងរឿង *</label>
+          <input type="text" id="inp-title" required="" placeholder="ឧទាហរណ៍៖ AVENGERS: ETERNAL CLASH">
+        </div>
+
+        <div class="form-field">
+          <label for="inp-category">ជួរស្លាយ / ប្រភេទរឿង *</label>
+          <select id="inp-category">
+            <option value="NEW RELEASES">NEW RELEASES (រឿងថ្មីទើបចេញ)</option>
+            <option value="TRENDING NOW">TRENDING NOW (រឿងកំពុងពេញនិយម)</option>
+            <option value="ACTION &amp; SCI-FI">ACTION &amp; SCI-FI (វាយប្រហារ &amp; វិទ្យាសាស្ត្រ)</option>
+            <option value="DRAMA &amp; ADVENTURE">DRAMA &amp; ADVENTURE (មនោសញ្ចេតនា &amp; ផ្សងព្រេង)</option>
+          </select>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="form-field">
+            <label for="inp-year">ឆ្នាំផលិត</label>
+            <input type="text" id="inp-year" value="2026" placeholder="2026">
+          </div>
+          <div class="form-field">
+            <label for="inp-rating">ពិន្ទុ (Rating)</label>
+            <input type="text" id="inp-rating" value="8.9" placeholder="8.9">
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="inp-video">Link វីដេអូ MP4 (ទុកទំនេរនឹងប្រើវីដេអូ HD គំរូស្វ័យប្រវត្តិ)</label>
+          <input type="url" id="inp-video" placeholder="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4">
+        </div>
+
+        <div class="form-field">
+          <label for="inp-poster-file">Upload រូបភាព Poster ពីឧបករណ៍</label>
+          <input type="file" id="inp-poster-file" accept="image/*" onchange="handlePosterFile(event)">
+        </div>
+
+        <div class="form-field">
+          <label for="inp-poster-url">ឬ បញ្ចូល Link រូបភាព Poster (URL)</label>
+          <input type="url" id="inp-poster-url" placeholder="https://images.unsplash.com/..." oninput="handlePosterUrl(this.value)">
+        </div>
+
+        <div class="poster-preview-box">
+          <img id="staged-poster-img" src="" alt="Poster Preview">
+          <span id="staged-poster-note" style="font-size:11.5px; color:#cccccc;">រូបភាព Upload នឹងត្រូវបង្រួមទំហំស្វ័យប្រវត្តិ (max 600px JPEG 0.8) ដើម្បី Save ជាប់ក្នុង Browser។</span>
+        </div>
+
+        <div class="form-field" style="margin-top:12px;">
+          <label for="inp-desc">សាច់រឿងសង្ខេប</label>
+          <textarea id="inp-desc" rows="2" placeholder="សរសេរការពិពណ៌នាសង្ខេបអំពីសាច់រឿង..."></textarea>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+          <button type="button" class="btn btn-ghost" onclick="closeModal('add-modal')">បោះបង់</button>
+          <button type="submit" class="btn btn-watch">💾 រក្សាទុករឿង</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= EXPORT HTML FOR GITHUB MODAL ================= -->
+  <div id="export-modal" class="modal-backdrop" onclick="closeOnBackdrop(event, 'export-modal')">
+    <div class="modal-dialog" style="max-width:780px; padding:20px;">
+      <div class="player-header" style="padding:0 0 12px; margin-bottom:12px;">
+        <h3>📤 Copy Code ដាក់ GitHub Pages</h3>
+        <button type="button" class="close-modal-btn" onclick="closeModal('export-modal')">✕</button>
+      </div>
+      <p style="font-size:13px; color:#cccccc; margin-bottom:12px;">
+        ចម្លងកូដ HTML ទាំងមូលខាងក្រោម យកទៅ Paste ក្នុងឯកសារ <code>index.html</code> លើ GitHub ដើម្បីរក្សាទុករឿង និងវីដេអូថ្មីរបស់អ្នកជាអចិន្ត្រៃយ៍។
+      </p>
+      <div style="margin-bottom:10px;">
+        <button type="button" class="btn btn-watch" onclick="copyFullHtmlCode()">📋 Copy Code ដាក់ GitHub</button>
+      </div>
+      <textarea id="export-code-box" rows="9" readonly="" style="width:100%; background:#111111; color:#a3e635; border:1px solid var(--border-subtle); border-radius:10px; padding:10px; font-family:monospace; font-size:11px;"></textarea>
+    </div>
+  </div>
+
+  <!-- ================= TOAST NOTIFICATIONS ================= -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script>
+    /* ================= RELIABLE SVG POSTER FALLBACK ================= */
+    function buildPosterFallback(title, tag, c1, c2) {
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+          <defs>
+            <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="${c1}" />
+              <stop offset="100%" stop-color="${c2}" />
+            </linearGradient>
+          </defs>
+          <rect width="800" height="500" fill="url(#g)" />
+          <circle cx="400" cy="210" r="56" fill="#4dbf00" fill-opacity="0.92" />
+          <polygon points="386,184 386,236 428,210" fill="#ffffff" />
+          <text x="400" y="325" font-size="32" font-weight="900" fill="#ffffff" text-anchor="middle" font-family="sans-serif">${title}</text>
+          <text x="400" y="368" font-size="19" font-weight="700" fill="#4dbf00" text-anchor="middle" font-family="sans-serif">${tag}</text>
+        </svg>
+      `.trim();
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    const DEFAULT_FALLBACK = buildPosterFallback('MOVIE DESIGN HD', 'STREAMING NOW', '#3f0d12', '#121212');
+
+    /* ================= TOP 4 HERO SLIDES DATA ================= */
+    const HERO_SLIDES = [
+      {
+        movieId: 'mov-tears-of-steel',
+        title: 'TEARS OF STEEL: CYBER WAR',
+        meta: '2026 • 2h 18m • Sci-Fi',
+        rating: '8.9',
+        poster: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1200&q=80',
+        videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4',
+        description: 'នៅក្នុងទីក្រុង Amsterdam នាពេលអនាគត ក្រុមអ្នកវិទ្យាសាស្ត្រ និងអ្នកចម្បាំងត្រូវរួមដៃគ្នាដើម្បីបញ្ឈប់កងទ័ពមនុស្សយន្តដែលកំពុងគំរាមកំហែងដល់មនុស្សជាតិ។'
+      },
+      {
+        movieId: 'mov-1917-frontline',
+        title: '1917: FRONTLINE VALOR',
+        meta: '2025 • 1h 59m • War / Action',
+        rating: '8.7',
+        poster: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1200&q=80',
+        videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+        description: 'ទាហានវ័យក្មេងពីរនាក់ត្រូវឆ្លងកាត់សមរភូមិដ៏គ្រោះថ្នាក់ ដើម្បីបញ្ជូនសារសម្ងាត់ជួយសង្គ្រោះជីវិតកងទ័ពរាប់ពាន់នាក់មុនពេលថ្ងៃរះ។'
+      },
+      {
+        movieId: 'mov-avengers-clash',
+        title: 'AVENGERS: ETERNAL CLASH',
+        meta: '2026 • 2h 35m • Action',
+        rating: '9.1',
+        poster: 'https://images.unsplash.com/photo-1635805737707-575885ab0820?auto=format&fit=crop&w=1200&q=80',
+        videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+        description: 'ក្រុមវីរបុរសកំពូលប្រមូលផ្តុំកម្លាំងចុងក្រោយជាមួយបច្ចេកវិទ្យាទំនើប ដើម្បីការពារភពផែនដីពីការឈ្លានពានពីភពក្រៅ។'
+      },
+      {
+        movieId: 'mov-sintel-dragon',
+        title: 'SINTEL: THE LAST DRAGON',
+        meta: '2025 • 1h 45m • Fantasy / Adventure',
+        rating: '8.6',
+        poster: 'https://images.unsplash.com/photo-1518709766631-a6a7f45921c3?auto=format&fit=crop&w=1200&q=80',
+        videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4',
+        description: 'ដំណើរផ្សងព្រេងស្វែងរកកូននាគតូចរបស់នារីអ្នកចម្បាំងក្លាហានម្នាក់ ឆ្លងកាត់ភ្នំទឹកកក និងទឹកដីអាថ៌កំបាំង។'
+      }
+    ];
+
+    /* ================= DEFAULT CATALOG FOR 4 BOTTOM HORIZONTAL CAROUSELS ================= */
+    const DEFAULT_MOVIES = [
+  {
+    "id": "mov-tears-of-steel",
+    "title": "TEARS OF STEEL: CYBER WAR",
+    "category": "NEW RELEASES",
+    "genre": "Sci-Fi",
+    "year": "2026",
+    "duration": "2h 18m",
+    "rating": "8.9",
+    "poster": "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=900&q=80",
+    "videoUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
+    "description": "នៅក្នុងទីក្រុង Amsterdam នាពេលអនាគត ក្រុមអ្នកវិទ្យាសាស្ត្រ និងអ្នកចម្បាំងត្រូវរួមដៃគ្នាដើម្បីបញ្ឈប់កងទ័ពមនុស្សយន្ត។"
+  },
+  {
+    "id": "mov-1917-frontline",
+    "title": "1917: FRONTLINE VALOR",
+    "category": "NEW RELEASES",
+    "genre": "War / Action",
+    "year": "2025",
+    "duration": "1h 59m",
+    "rating": "8.7",
+    "poster": "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=900&q=80",
+    "videoUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+    "description": "ទាហានវ័យក្មេងពីរនាក់ត្រូវឆ្លងកាត់សមរភូមិដ៏គ្រោះថ្នាក់ ដើម្បីបញ្ជូនសារសម្ងាត់ជួយសង្គ្រោះជីវិតកងទ័ពរាប់ពាន់នាក់។"
+  },
+  {
+    "id": "mov-avengers-clash",
+    "title": "AVENGERS: ETERNAL CLASH",
+    "category": "NEW RELEASES",
+    "genre": "Action",
+    "year": "2026",
+    "duration": "2h 35m",
+    "rating": "9.1",
+    "poster": "https://images.unsplash.com/photo-1635805737707-575885ab0820?auto=format&fit=crop&w=900&q=80",
+    "videoUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+    "description": "ក្រុមវីរបុរសកំពូលប្រមូលផ្តុំកម្លាំងចុងក្រោយជាមួយបច្ចេកវិទ្យាទំនើប ដើម្បីការពារភពផែនដី។"
+  },
+  {
+    "id": "mov-sintel-dragon",
+    "title": "SINTEL: THE LAST DRAGON",
+    "category": "NEW RELEASES",
+    "genre": "Fantasy / Adventure",
+    "year": "2025",
+    "duration": "1h 45m",
+    "rating": "8.6",
+    "poster": "https://images.unsplash.com/photo-1518709766631-a6a7f45921c3?auto=format&fit=crop&w=900&q=80",
+    "videoUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
+    "description": "ដំណើរផ្សងព្រេងស្វែងរកកូននាគតូចរបស់នារីអ្នកចម្បាំងក្លាហានម្នាក់ ឆ្លងកាត់ភ្នំទឹកកក។"
+  },
+  {
+    "id": "mov-elephants-dream",
+    "title": "ELEPHANTS DREAM: MACHINE WORLD",
+    "category": "NEW RELEASES",
+    "genre": "Sci-Fi / Fantasy",
+    "year": "2026",
+    "duration": "1h 52m",
+    "rating": "8.4",
+    "poster": "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=900&q=80",
+    "videoUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+    "description": "ដំណើររុករកពិភពគ្រឿងយន្តដ៏ធំមហិមា ដែលពោរពេញដោយអាថ៌កំបាំង និងការស្រមើលស្រមៃ។"
+  },
+  {
+    "id": "mov-big-buck-bunny",
+    "title": "BIG BUCK BUNNY: FOREST HERO",
+    "category": "TRENDING NOW",
+    "genre": "Animation / Comedy",
+    "year": "2025",
+    "duration": "1h 32m",
+    "rating": "8.8",
+    "poster": "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=900&q=80",
+    "videoUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+    "description": "រឿងគំនូរជីវចលកំប្លែង និងផ្សងព្រេងដ៏ជក់ចិត្តរបស់ទន្សាយយក្សចិត្តល្អនៅក្នុងព្រៃធម្មជាតិ។"
+  },
+  {
+    "id": "mov-midnight-drift",
+    "title": "MIDNIGHT TOKYO DRIFT",
+    "category": "TRENDING NOW",
+    "genre": "Action / Racing",
+    "year": "2026",
+    "duration": "2h 04m",
+    "rating": "8.5",
+    "poster": "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=900&q=80",
+    "videoUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
+    "description": "ការប្រណាំងរថយន្តល្បឿនលឿនកណ្តាលរាត្រីនៅទីក្រុងតូក្យូ ដើម្បីដណ្តើមតំណែងជើងឯក។"
+  },
+  {
+    "id": "mov-titan-kong",
+    "title": "TITAN KONG: SKULL ISLAND",
+    "category": "TRENDING NOW",
+    "genre": "Adventure / Monster",
+    "year": "2025",
+    "duration": "2h 08m",
+    "rating": "8.7",
+    "poster": "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=900&q=80",
+    "videoUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+    "description": "ដំណើរផ្សងព្រេងទៅកាន់កោះអាថ៌កំបាំង ដែលជាជម្រករបស់សត្វយក្សដ៏មានអំណាចបំផុតលើលោក។"
+  },
+  {
+    "id": "mov-shadow-samurai",
+    "title": "SHADOW OF THE RONIN",
+    "category": "TRENDING NOW",
+    "genre": "Action / Historical",
+    "year": "2026",
+    "duration": "2h 15m",
+    "rating": "8.9",
+    "poster": "https://images.unsplash.com/photo-1514539079130-25950c84af65?auto=format&fit=crop&w=900&q=80",
+    "videoUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4",
+    "description": "អ្នកចម្បាំងសាមូរ៉ៃឯកោម្នាក់ធ្វើដំណើរការពារភូមិដាច់ស្រយាលពីក្រុមចោរព្រៃដ៏សាហាវ។"
+  },
+  {
+    "id": "mov-cyber-neon",
+    "title": "NEON HORIZON 2099",
+    "category": "ACTION & SCI-FI",
+    "genre": "Sci-Fi / Cyberpunk",
+    "year": "2026",
+    "duration": "2h 19m",
+    "rating": "8.8",
+    "poster": "https://images.unsplash.com/photo-1515630278258-407f66498911?auto=format&fit=crop&w=900&q=80",
+    "videoUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
+    "description": "អ្នកស៊ើបអង្កេតឯកជនក្នុងទីក្រុងពន្លឺណេអុង តាមដានសំណុំរឿងបាត់ខ្លួនដ៏អាថ៌កំបាំង។"
+  },
+  {
+    "id": "mov-desert-storm",
+    "title": "DUNE SANDSTORM CHRONICLES",
+    "category": "ACTION & SCI-FI",
+    "genre": "Sci-Fi / War",
+    "year": "2025",
+    "duration": "2h 31m",
+    "rating": "9.0",
+    "poster": "https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=900&q=80",
+    "videoUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+    "description": "សង្គ្រាមដណ្តើមធនធានដ៏មានតម្លៃបំផុតនៅលើភពវាលខ្សាច់ដ៏ធំល្វឹងល្វើយ។"
+  },
+  {
+    "id": "mov-star-command",
+    "title": "STAR GALAXY COMMAND",
+    "category": "ACTION & SCI-FI",
+    "genre": "Space / Action",
+    "year": "2026",
+    "duration": "2h 12m",
+    "rating": "8.6",
+    "poster": "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=900&q=80",
+    "videoUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+    "description": "យុវជនឆ្នើមម្នាក់ត្រូវបានជ្រើសរើសឱ្យដឹកនាំកងនាវាអវកាសការពារមនុស្សជាតិក្នុងសង្គ្រាមឆ្លងភព។"
+  },
+  {
+    "id": "mov-quantum-shield",
+    "title": "QUANTUM PROTOCOL",
+    "category": "ACTION & SCI-FI",
+    "genre": "Thriller / Sci-Fi",
+    "year": "2026",
+    "duration": "2h 05m",
+    "rating": "8.4",
+    "poster": "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=900&q=80",
+    "videoUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+    "description": "ប្រតិបត្តិការសម្ងាត់ទប់ស្កាត់ប្រព័ន្ធបញ្ញាសិប្បនិម្មិតដែលគ្រប់គ្រងបណ្តាញទូទាំងពិភពលោក។"
+  },
+  {
+    "id": "mov-deep-ocean",
+    "title": "ABYSS: DEEP OCEAN QUEST",
+    "category": "DRAMA & ADVENTURE",
+    "genre": "Adventure / Mystery",
+    "year": "2026",
+    "duration": "1h 56m",
+    "rating": "8.5",
+    "poster": "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=900&q=80",
+    "videoUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+    "description": "បេសកកម្មមុជទឹកចុះទៅបាតសមុទ្រជ្រៅបំផុត ដើម្បីរុករកអាថ៌កំបាំងដែលមិនធ្លាប់មានអ្នកណាឃើញ។"
+  },
+  {
+    "id": "mov-alpine-peak",
+    "title": "EVEREST: BEYOND THE CLOUDS",
+    "category": "DRAMA & ADVENTURE",
+    "genre": "Drama / Survival",
+    "year": "2025",
+    "duration": "2h 10m",
+    "rating": "8.7",
+    "poster": "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=900&q=80",
+    "videoUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
+    "description": "ដំណើរផ្សងព្រេងឡើងភ្នំទឹកកកដ៏ខ្ពស់បំផុតក្នុងលោក ជាមួយមិត្តភាព និងការតស៊ូដ៏អស្ចារ្យ។"
+  },
+  {
+    "id": "mov-golden-horizon",
+    "title": "THE LAST VOYAGE HOME",
+    "category": "DRAMA & ADVENTURE",
+    "genre": "Drama / Journey",
+    "year": "2026",
+    "duration": "2h 02m",
+    "rating": "8.6",
+    "poster": "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80",
+    "videoUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+    "description": "រឿងរ៉ាវមនោសញ្ចេតនា និងការធ្វើដំណើរឆ្លងកាត់មហាសមុទ្រដើម្បីជួបជុំគ្រួសារឡើងវិញ។"
+  },
+  {
+    "id": "mov-emerald-valley",
+    "title": "SECRETS OF EMERALD VALLEY",
+    "category": "DRAMA & ADVENTURE",
+    "genre": "Adventure / Drama",
+    "year": "2025",
+    "duration": "1h 58m",
+    "rating": "8.3",
+    "poster": "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=900&q=80",
+    "videoUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
+    "description": "អ្នករុករកវ័យក្មេងម្នាក់រកឃើញផែនទីបុរាណដែលនាំទៅកាន់ជ្រលងភ្នំអាថ៌កំបាំង។"
+  }
+];
+
+    /* ================= STATE & LOCAL STORAGE ================= */
+    const STORAGE_MOVIES_KEY = 'moviedesign_catalog_v2';
+    const STORAGE_WATCHLIST_KEY = 'moviedesign_watchlist_v2';
+
+    let movies = [];
+    let watchlist = [];
+    let activeView = 'All';
+    let searchQuery = '';
+    let heroIndex = 0;
+    let heroAutoTimer = null;
+    let heroTouchStartX = 0;
+    let activePlayerMovieId = null;
+    let stagedPosterData = DEFAULT_FALLBACK;
+    let lastDeletedMovie = null;
+
+    function loadAppState() {
+      try {
+        const savedMovies = localStorage.getItem(STORAGE_MOVIES_KEY);
+        movies = savedMovies ? JSON.parse(savedMovies) : [...DEFAULT_MOVIES];
+        if (!Array.isArray(movies) || movies.length === 0) {
+          movies = [...DEFAULT_MOVIES];
+        }
+      } catch (e) {
+        movies = [...DEFAULT_MOVIES];
+      }
+
+      try {
+        const savedWatchlist = localStorage.getItem(STORAGE_WATCHLIST_KEY);
+        watchlist = savedWatchlist ? JSON.parse(savedWatchlist) : [];
+        if (!Array.isArray(watchlist)) watchlist = [];
+      } catch (e) {
+        watchlist = [];
+      }
+
+      updateWatchlistBadge();
+    }
+
+    function saveMoviesToStorage() {
+      try {
+        localStorage.setItem(STORAGE_MOVIES_KEY, JSON.stringify(movies));
+        return true;
+      } catch (e) {
+        showToast('⚠️ ទំហំផ្ទុក Browser ពេញ! សូមប្រើរូបភាពតូចជាងនេះ ឬ Copy Code ដាក់ GitHub។');
+        return false;
+      }
+    }
+
+    function saveWatchlistToStorage() {
+      try {
+        localStorage.setItem(STORAGE_WATCHLIST_KEY, JSON.stringify(watchlist));
+      } catch (e) {}
+      updateWatchlistBadge();
+    }
+
+    function updateWatchlistBadge() {
+      const badge = document.getElementById('watchlist-count');
+      if (badge) badge.textContent = watchlist.length;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* ================= TOP 4-SLIDE HERO CAROUSEL ================= */
+    function renderHero() {
+      const trackEl = document.getElementById('hero-slides-track');
+      const dotsEl = document.getElementById('hero-dots-bar');
+      if (!trackEl || !dotsEl) return;
+
+      trackEl.innerHTML = HERO_SLIDES.map(slide => {
+        const id = escapeHtml(slide.movieId);
+        const title = escapeHtml(slide.title);
+        const meta = escapeHtml(slide.meta);
+        const rating = escapeHtml(slide.rating);
+        const desc = escapeHtml(slide.description);
+        const poster = escapeHtml(slide.poster || DEFAULT_FALLBACK);
+        const isSaved = watchlist.includes(slide.movieId);
+
+        return `
+          <article class="hero-slide-item">
+            <img class="hero-backdrop-img" src="${poster}" alt="${title}" onerror="this.onerror=null;this.src='${DEFAULT_FALLBACK}';" />
+            <div class="hero-red-gradient"></div>
+
+            <div class="hero-details">
+              <div class="hero-meta-badges">
+                <span class="badge-hd">1080P FULL HD</span>
+                <span class="badge-pill">${meta}</span>
+                <span style="color:#facc15;">★ ${rating}</span>
+              </div>
+
+              <h1 class="hero-title">${title}</h1>
+              <p class="hero-desc">${desc}</p>
+
+              <div class="hero-actions">
+                <button type="button" class="btn btn-watch hero-watch-btn" onclick="openPlayerModal('${id}')">▶ WATCH</button>
+                <button type="button" class="btn btn-ghost" onclick="toggleWatchlist('${id}')">${isSaved ? '✓ បានរក្សាទុក' : '+ រក្សាទុកទុកមើល'}</button>
+                <button type="button" class="btn btn-ghost" onclick="moveHeroSlide(1)">ប្តូររឿងពិសេស ↻</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      dotsEl.innerHTML = HERO_SLIDES.map((_, idx) => `
+        <button
+          type="button"
+          class="hero-dot ${idx === heroIndex ? 'active' : ''}"
+          aria-label="Slide ${idx + 1}"
+          onclick="goToHeroSlide(${idx})"
+        ></button>
+      `).join('');
+
+      updateHeroSlidePosition();
+    }
+
+    function updateHeroSlidePosition() {
+      const trackEl = document.getElementById('hero-slides-track');
+      if (trackEl) {
+        trackEl.style.transform = `translateX(-${heroIndex * 100}%)`;
+      }
+      document.querySelectorAll('.hero-dot').forEach((dot, idx) => {
+        dot.classList.toggle('active', idx === heroIndex);
+      });
+    }
+
+    function goToHeroSlide(index) {
+      heroIndex = (index + HERO_SLIDES.length) % HERO_SLIDES.length;
+      updateHeroSlidePosition();
+      restartHeroAutoSlide();
+    }
+
+    function moveHeroSlide(step) {
+      goToHeroSlide(heroIndex + step);
+    }
+
+    function restartHeroAutoSlide() {
+      if (heroAutoTimer) clearInterval(heroAutoTimer);
+      heroAutoTimer = setInterval(() => {
+        heroIndex = (heroIndex + 1) % HERO_SLIDES.length;
+        updateHeroSlidePosition();
+      }, 5000);
+    }
+
+    function setupHeroTouchAndHover() {
+      const slider = document.getElementById('heroSlider');
+      if (!slider) return;
+
+      slider.addEventListener('mouseenter', () => {
+        if (heroAutoTimer) clearInterval(heroAutoTimer);
+      });
+      slider.addEventListener('mouseleave', () => {
+        restartHeroAutoSlide();
+      });
+
+      slider.addEventListener('touchstart', (e) => {
+        heroTouchStartX = e.changedTouches[0].screenX;
+        if (heroAutoTimer) clearInterval(heroAutoTimer);
+      }, { passive: true });
+
+      slider.addEventListener('touchend', (e) => {
+        const deltaX = e.changedTouches[0].screenX - heroTouchStartX;
+        if (Math.abs(deltaX) > 40) {
+          moveHeroSlide(deltaX < 0 ? 1 : -1);
+        } else {
+          restartHeroAutoSlide();
+        }
+      }, { passive: true });
+    }
+
+    /* ================= BOTTOM HORIZONTAL MOVIE CAROUSELS ================= */
+    function buildMovieCardHtml(movie) {
+      const id = escapeHtml(movie.id);
+      const title = escapeHtml(movie.title);
+      const poster = escapeHtml(movie.poster || DEFAULT_FALLBACK);
+      const rating = escapeHtml(movie.rating || '8.5');
+      const year = escapeHtml(movie.year || '2026');
+      const genre = escapeHtml(movie.genre || movie.category || 'HD');
+      const isSaved = watchlist.includes(movie.id);
+
+      return `
+        <article class="movie-card" onclick="openPlayerModal('${id}')">
+          <img class="movie-card-poster" src="${poster}" alt="${title}" loading="lazy" onerror="this.onerror=null;this.src='${DEFAULT_FALLBACK}';" />
+          <div class="movie-card-overlay">
+            <div class="card-top-bar">
+              <span class="card-rating">★ ${rating}</span>
+              <div class="card-quick-actions" onclick="event.stopPropagation()">
+                <button type="button" class="card-icon-pill ${isSaved ? 'saved' : ''}" title="រក្សាទុកទុកមើល" onclick="toggleWatchlist('${id}')">🔖</button>
+                <button type="button" class="card-icon-pill delete" title="លុបរឿង" onclick="deleteMovieById('${id}')">🗑️</button>
+              </div>
+            </div>
+
+            <div class="card-bottom-info">
+              <h3 class="card-title" title="${title}">${title}</h3>
+              <div class="card-meta">${year} • ${genre} • HD</div>
+              <div class="card-watch-row">
+                <button type="button" class="btn btn-watch card-watch-btn" onclick="event.stopPropagation(); openPlayerModal('${id}')">▶ WATCH</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderMovieRows() {
+      const container = document.getElementById('movie-rows-container');
+      if (!container) return;
+
+      const q = searchQuery.trim().toLowerCase();
+      let filtered = movies.filter(m => {
+        if (!q) return true;
+        return (
+          (m.title && m.title.toLowerCase().includes(q)) ||
+          (m.category && m.category.toLowerCase().includes(q)) ||
+          (m.genre && m.genre.toLowerCase().includes(q)) ||
+          (m.description && m.description.toLowerCase().includes(q))
+        );
+      });
+
+      if (activeView === 'Watchlist') {
+        filtered = filtered.filter(m => watchlist.includes(m.id));
+        if (filtered.length === 0) {
+          container.innerHTML = `
+            <div style="text-align:center; padding:44px 16px; background:#191919; border-radius:16px; border:1px solid var(--border-subtle);">
+              <p style="font-size:16px; font-weight:800; margin-bottom:8px;">មិនទាន់មានរឿងក្នុងបញ្ជីរក្សាទុកនៅឡើយទេ</p>
+              <button type="button" class="btn btn-watch" onclick="setActiveView('All')">ត្រឡប់ទៅមើលរឿងទាំងអស់</button>
+            </div>
+          `;
+          return;
+        }
+        container.innerHTML = buildCarouselSectionHtml('បញ្ជីរឿងដែលបានរក្សាទុក (MY WATCHLIST)', 'row-watchlist', filtered);
+        return;
+      }
+
+      const sections = ['NEW RELEASES', 'TRENDING NOW', 'ACTION & SCI-FI', 'DRAMA & ADVENTURE'];
+      const visibleSections = activeView === 'All' ? sections : sections.filter(s => s === activeView);
+
+      let html = '';
+      visibleSections.forEach((secName, idx) => {
+        const items = filtered.filter(m => m.category === secName);
+        if (items.length > 0) {
+          html += buildCarouselSectionHtml(secName, 'row-sec-' + idx, items);
+        }
+      });
+
+      if (!html) {
+        html = `
+          <div style="text-align:center; padding:44px 16px; background:#191919; border-radius:16px; border:1px solid var(--border-subtle);">
+            <p style="font-size:16px; font-weight:800; margin-bottom:10px;">រកមិនឃើញរឿងដែលអ្នកស្វែងរកទេ</p>
+            <button type="button" class="btn btn-watch" onclick="resetSearchAndView()">បង្ហាញរឿងទាំងអស់</button>
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+    }
+
+    function buildCarouselSectionHtml(title, trackId, items) {
+      return `
+        <div class="movie-row-section">
+          <div class="row-header">
+            <h2 class="row-title">${escapeHtml(title)}</h2>
+            <div class="row-scroll-controls">
+              <button type="button" class="row-arrow-btn" aria-label="Scroll Left" onclick="scrollMovieRow('${trackId}', -1)">‹</button>
+              <button type="button" class="row-arrow-btn" aria-label="Scroll Right" onclick="scrollMovieRow('${trackId}', 1)">›</button>
+            </div>
+          </div>
+          <div class="row-track" id="${trackId}">
+            ${items.map(buildMovieCardHtml).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function scrollMovieRow(trackId, direction) {
+      const track = document.getElementById(trackId);
+      if (!track) return;
+      const offset = Math.max(240, track.clientWidth * 0.72);
+      track.scrollBy({ left: direction * offset, behavior: 'smooth' });
+    }
+
+    /* ================= NAVIGATION, SEARCH & WATCHLIST ================= */
+    function setActiveView(view, sidebarBtn) {
+      activeView = view;
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === view);
+      });
+      if (sidebarBtn) {
+        document.querySelectorAll('.sidebar-icon-btn').forEach(b => b.classList.remove('active'));
+        sidebarBtn.classList.add('active');
+      }
+      renderMovieRows();
+    }
+
+    function handleSearch(val) {
+      searchQuery = val || '';
+      renderMovieRows();
+    }
+
+    function focusSearch() {
+      const inp = document.getElementById('movie-search-input');
+      if (inp) {
+        inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        inp.focus();
+      }
+    }
+
+    function resetSearchAndView() {
+      searchQuery = '';
+      const inp = document.getElementById('movie-search-input');
+      if (inp) inp.value = '';
+      setActiveView('All');
+    }
+
+    function toggleWatchlist(movieId) {
+      const idx = watchlist.indexOf(movieId);
+      if (idx === -1) {
+        watchlist.push(movieId);
+        showToast('🔖 បានរក្សាទុករឿងចូលក្នុង Watchlist!');
+      } else {
+        watchlist.splice(idx, 1);
+        showToast('បានដករឿងចេញពី Watchlist');
+      }
+      saveWatchlistToStorage();
+      renderHero();
+      renderMovieRows();
+      updatePlayerModalWatchlistBtn();
+    }
+
+    /* ================= INTERACTIVE HTML5 VIDEO PLAYER MODAL ================= */
+    function findMovieOrSlideById(movieId) {
+      const found = movies.find(m => m.id === movieId);
+      if (found) return found;
+      const slide = HERO_SLIDES.find(s => s.movieId === movieId);
+      if (slide) {
+        return {
+          id: slide.movieId,
+          title: slide.title,
+          category: 'NEW RELEASES',
+          genre: slide.meta,
+          year: '2026',
+          rating: slide.rating,
+          poster: slide.poster,
+          videoUrl: slide.videoUrl,
+          description: slide.description
+        };
+      }
+      return movies[0];
+    }
+
+    function openPlayerModal(movieId) {
+      const movie = findMovieOrSlideById(movieId);
+      if (!movie) return;
+
+      activePlayerMovieId = movie.id;
+      document.getElementById('player-movie-title').textContent = movie.title;
+      document.getElementById('player-movie-meta').textContent =
+        `1080p Full HD • ${movie.year || '2026'} • ${movie.genre || movie.category} • ★ ${movie.rating || '8.8'}`;
+      document.getElementById('player-synopsis').textContent = movie.description || '';
+
+      const videoEl = document.getElementById('cinema-video');
+      videoEl.poster = movie.poster || DEFAULT_FALLBACK;
+      videoEl.src = movie.videoUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4';
+      videoEl.load();
+      videoEl.play().catch(() => {});
+
+      updatePlayerModalWatchlistBtn();
+      renderRelatedMovies(movie);
+      document.getElementById('player-modal').classList.add('open');
+    }
+
+    function closePlayerModal() {
+      const videoEl = document.getElementById('cinema-video');
+      if (videoEl) {
+        videoEl.pause();
+        videoEl.removeAttribute('src');
+        videoEl.load();
+      }
+      document.getElementById('player-modal').classList.remove('open');
+    }
+
+    function setVideoQuality(btn, qualityLabel) {
+      document.querySelectorAll('.quality-pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      showToast(`🎬 បានប្តូរកម្រិតរូបភាពទៅ ${qualityLabel}`);
+    }
+
+    function updatePlayerModalWatchlistBtn() {
+      const btn = document.getElementById('player-watchlist-btn');
+      if (!btn || !activePlayerMovieId) return;
+      const isSaved = watchlist.includes(activePlayerMovieId);
+      btn.textContent = isSaved ? '✓ បានរក្សាទុក' : '+ រក្សាទុកទុកមើល';
+    }
+
+    function togglePlayerWatchlist() {
+      if (activePlayerMovieId) toggleWatchlist(activePlayerMovieId);
+    }
+
+    function deleteCurrentPlayerMovie() {
+      if (!activePlayerMovieId) return;
+      const id = activePlayerMovieId;
+      closePlayerModal();
+      deleteMovieById(id);
+    }
+
+    function renderRelatedMovies(currentMovie) {
+      const grid = document.getElementById('related-movies-grid');
+      if (!grid) return;
+
+      const related = movies
+        .filter(m => m.id !== currentMovie.id)
+        .sort((a, b) => (a.category === currentMovie.category ? -1 : 1))
+        .slice(0, 4);
+
+      grid.innerHTML = related.map(m => `
+        <div class="related-mini-card" onclick="openPlayerModal('${escapeHtml(m.id)}')">
+          <img src="${escapeHtml(m.poster || DEFAULT_FALLBACK)}" alt="${escapeHtml(m.title)}" onerror="this.onerror=null;this.src='${DEFAULT_FALLBACK}';" />
+          <div>▶ ${escapeHtml(m.title)}</div>
+        </div>
+      `).join('');
+    }
+
+    /* ================= ADD / DELETE MOVIE WITH IMAGE COMPRESSION & UNDO ================= */
+    function openAddModal() {
+      stagedPosterData = DEFAULT_FALLBACK;
+      document.getElementById('staged-poster-img').src = stagedPosterData;
+      document.getElementById('inp-title').value = '';
+      document.getElementById('inp-video').value = '';
+      document.getElementById('inp-poster-file').value = '';
+      document.getElementById('inp-poster-url').value = '';
+      document.getElementById('inp-desc').value = '';
+      document.getElementById('add-modal').classList.add('open');
+    }
+
+    function handlePosterFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const maxW = 600;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxW) {
+            h = Math.round((h * maxW) / w);
+            w = maxW;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          stagedPosterData = canvas.toDataURL('image/jpeg', 0.8);
+          document.getElementById('staged-poster-img').src = stagedPosterData;
+          document.getElementById('staged-poster-note').textContent = `✅ បានបង្រួមរូបភាព (${w}x${h}px JPEG 0.8) រួចរាល់!`;
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handlePosterUrl(url) {
+      const trimmed = (url || '').trim();
+      if (trimmed) {
+        stagedPosterData = trimmed;
+        document.getElementById('staged-poster-img').src = stagedPosterData;
+      }
+    }
+
+    function submitNewMovie(event) {
+      event.preventDefault();
+      const title = document.getElementById('inp-title').value.trim();
+      if (!title) return;
+
+      const category = document.getElementById('inp-category').value;
+      const year = document.getElementById('inp-year').value.trim() || '2026';
+      const rating = document.getElementById('inp-rating').value.trim() || '8.8';
+      const videoUrl =
+        document.getElementById('inp-video').value.trim() ||
+        'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4';
+      const description =
+        document.getElementById('inp-desc').value.trim() ||
+        'ភាពយន្ត HD ច្បាស់ត្រជាក់ភ្នែក សម្រាប់ទស្សនាកម្សាន្តលើ MOVIE DESIGN។';
+
+      const newMovie = {
+        id: 'mov-' + Date.now(),
+        title: title.toUpperCase(),
+        category,
+        genre: category,
+        year,
+        duration: '2h 05m',
+        rating,
+        poster: stagedPosterData || DEFAULT_FALLBACK,
+        videoUrl,
+        description
+      };
+
+      movies.unshift(newMovie);
+      if (saveMoviesToStorage()) {
+        closeModal('add-modal');
+        renderMovieRows();
+        showToast(`✅ បានបន្ថែមរឿង "${newMovie.title}" រួចរាល់!`);
+      }
+    }
+
+    function deleteMovieById(movieId) {
+      const idx = movies.findIndex(m => m.id === movieId);
+      if (idx === -1) return;
+
+      const target = movies[idx];
+      lastDeletedMovie = { movie: target, index: idx };
+      movies.splice(idx, 1);
+      saveMoviesToStorage();
+      renderMovieRows();
+      showUndoToast(`🗑️ បានលុបរឿង "${target.title}"`);
+    }
+
+    function undoLastDelete() {
+      if (!lastDeletedMovie) return;
+      movies.splice(lastDeletedMovie.index, 0, lastDeletedMovie.movie);
+      lastDeletedMovie = null;
+      saveMoviesToStorage();
+      renderMovieRows();
+      showToast('↩️ បានទាញយករឿងត្រឡប់មកវិញហើយ!');
+    }
+
+    function resetMovies() {
+      movies = [...DEFAULT_MOVIES];
+      saveMoviesToStorage();
+      renderHero();
+      renderMovieRows();
+      showToast('🔄 បានកំណត់បញ្ជីរឿងដើមឡើងវិញ!');
+    }
+
+    /* ================= EXPORT FULL STANDALONE HTML FOR GITHUB ================= */
+    function openExportModal() {
+      const serializedMovies = JSON.stringify(movies, null, 2);
+      let fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      fullHtml = fullHtml.replace(
+        /const DEFAULT_MOVIES = \[[\s\S]*?\];/,
+        `const DEFAULT_MOVIES = ${serializedMovies};`
+      );
+      document.getElementById('export-code-box').value = fullHtml;
+      document.getElementById('export-modal').classList.add('open');
+    }
+
+    function copyFullHtmlCode() {
+      const box = document.getElementById('export-code-box');
+      if (!box) return;
+      box.select();
+      box.setSelectionRange(0, box.value.length);
+      try {
+        document.execCommand('copy');
+        showToast('📋 បាន Copy Code HTML រួចរាល់! យកទៅ Paste លើ GitHub បានភ្លាម។');
+      } catch (e) {
+        showToast('សូមចុច Select All រួច Copy ដោយផ្ទាល់។');
+      }
+    }
+
+    /* ================= MODAL & TOAST UTILITIES ================= */
+    function closeModal(modalId) {
+      const el = document.getElementById(modalId);
+      if (el) el.classList.remove('open');
+    }
+
+    function closeOnBackdrop(event, modalId) {
+      if (event.target && event.target.id === modalId) {
+        if (modalId === 'player-modal') closePlayerModal();
+        else closeModal(modalId);
+      }
+    }
+
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const item = document.createElement('div');
+      item.className = 'toast-item';
+      item.textContent = message;
+      container.appendChild(item);
+      setTimeout(() => item.remove(), 3500);
+    }
+
+    function showUndoToast(message) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const item = document.createElement('div');
+      item.className = 'toast-item';
+      item.innerHTML = `
+        <span>${escapeHtml(message)}</span>
+        <button type="button" class="btn btn-watch" style="padding:4px 10px; font-size:12px;" onclick="undoLastDelete(); this.parentElement.remove();">Undo</button>
+      `;
+      container.appendChild(item);
+      setTimeout(() => {
+        if (item.parentElement) item.remove();
+      }, 6000);
+    }
+
+    /* ================= INITIALIZE APPLICATION ================= */
+    function initMovieApp() {
+      loadAppState();
+      renderHero();
+      renderMovieRows();
+      setupHeroTouchAndHover();
+      restartHeroAutoSlide();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initMovieApp);
+    } else {
+      initMovieApp();
+    }
+  </script>
+
+</body></html>
